@@ -11,9 +11,12 @@
  *   `check_dataset` catches in `file.cio`, in the files where the model's data
  *   actually lives.
  * - A value that cannot be read as its field's type is a read error. SWAT+'s
- *   readers test only for end of file, so the run goes on: the record's later
+ *   common direct readers test only for end of file, so the run goes on: the record's later
  *   fields keep their code defaults and the next read starts on the next line.
  *   Nothing is reported, and the row count still looks right.
+ *
+ * A buffered reader parses one physical line at a time. Where Tamandua
+ * found an explicit retry and ERROR STOP, follow that narrower contract.
  *
  * `inputCrossChecks.ts` adds what no single line shows: decision-table actions
  * against the source that runs them, weather records against `time.sim`, and
@@ -48,6 +51,7 @@ export const INPUT_UNCHECKED_REASONS = [
     'no_layout',
     // SWAT+ reads lines of different kinds (print.prt), so a per-line count means nothing.
     'sections',
+    'no_judged_rows',
 ] as const;
 export type InputUncheckedReason = typeof INPUT_UNCHECKED_REASONS[number];
 
@@ -56,6 +60,8 @@ export const INPUT_UNJUDGED_REASONS = [
     'quoted_values',
     // A comma, slash or repeat count (3*0.) changes what list-directed input counts.
     'list_directed_syntax',
+    'unknown_retry_setting',
+    'compiler_dependent_integer',
 ] as const;
 export type InputUnjudgedReason = typeof INPUT_UNJUDGED_REASONS[number];
 
@@ -121,8 +127,33 @@ export interface InputField {
     length: number | null;
 }
 
+interface BufferedRead {
+    parse_line: number;
+    error_stop_line: number;
+    retry: { when_nonzero: string; width: number; insert_after: number; defaults: string[] };
+}
+
+// Never widen the accepted formats using an inconsistent or partial retry.
+function validBuffer(value: any, fields: InputField[]): value is BufferedRead {
+    const retry = value?.retry;
+    const positive = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
+    return positive(value?.parse_line) && positive(value?.error_stop_line)
+        && typeof retry?.when_nonzero === 'string' && /^\w+%\w+$/.test(retry.when_nonzero)
+        && positive(retry.width) && positive(retry.insert_after) && retry.insert_after <= retry.width
+        && Array.isArray(retry.defaults) && retry.defaults.length > 0
+        && retry.width + retry.defaults.length === fields.length
+        && retry.defaults.every((v: unknown, i: number) => typeof v === 'string'
+            && /^[+-]?\d+(?:\.\d+)?$/.test(v) && fields[retry.insert_after + i].type === 'real');
+}
+
+function bufferedFailure(layout: InputReadLayout, read: BufferedRead): string {
+    const file = layout.readAt.replace(/:\d+$/, '');
+    return `The parse at ${file}:${read.parse_line} fails and SWAT+ stops at ${file}:${read.error_stop_line}.`;
+}
+
 /** What SWAT+ reads from one input file, for walking the values on its lines. */
 export interface InputReadLayout {
+    buffered?: BufferedRead;
     file: string;
     /** The statement that reads each record: `exco_db_read.f90:56`. */
     readAt: string;
@@ -349,6 +380,7 @@ function readLayout(
     widths: number[],
     skippedLines: number,
     rows: InputReadLayout['rows'],
+    buffered?: BufferedRead,
 ): InputReadLayout {
     const accepted = widths.length > 0 ? widths : [columns.length];
     return {
@@ -356,6 +388,7 @@ function readLayout(
         readAt,
         columns,
         fields,
+        ...(buffered ? { buffered } : {}),
         needed: Math.min(...accepted, columns.length || Infinity),
         skippedLines,
         rows,
@@ -391,8 +424,11 @@ export function expectationsFromSchema(schema: any): InputExpectations {
         }
         const widths = Array.isArray(layout.record_widths) ? [...layout.record_widths].map(Number) : [];
         const rows = layout.rows === 'single' || layout.rows === 'sections' ? layout.rows : 'records';
+        if (layout.buffered !== undefined && !validBuffer(layout.buffered, fields)) {
+            continue;
+        }
         layouts.set(file.toLowerCase(), readLayout(
-            file, String(layout.read_at ?? ''), columns, fields, widths, Number(table.data_starts_after ?? 0), rows,
+            file, String(layout.read_at ?? ''), columns, fields, widths, Number(table.data_starts_after ?? 0), rows, layout.buffered,
         ));
     }
     const swatplus = schema?.generated_from?.swatplus ?? {};
@@ -457,9 +493,12 @@ export function expectationsFromLayouts(layoutsJson: any): InputExpectations {
         } else {
             rows = (main.loops ?? []).some((loop: string) => loop !== 'do') ? 'records' : 'single';
         }
+        if (main.buffered !== undefined && !validBuffer(main.buffered, fields)) {
+            continue;
+        }
         const file = String(entry.file);
         layouts.set(file.toLowerCase(), readLayout(
-            file, String(main.at ?? ''), columns, fields, widths, Number(entry.data_starts_after ?? 0), rows,
+            file, String(main.at ?? ''), columns, fields, widths, Number(entry.data_starts_after ?? 0), rows, main.buffered,
         ));
     }
     const provenance = layoutsJson?.provenance ?? {};
@@ -571,28 +610,59 @@ function tally(stopped: StoppedRows[], kind: StoppedRows['kind'], index: number,
  * A value that stops the read decides the line: the read never gets as far as
  * running out of values, so such a line is not short, however few it has.
  */
-export function judgeFile(text: string, layout: InputReadLayout): FileJudgement {
+export function judgeFile(
+    text: string, layout: InputReadLayout, code?: DatasetSettings['code'],
+): FileJudgement {
     const lines = text.split(/\r?\n/);
+    // The counting pass skips trailing blanks. An interior blank still
+    // occupies a physical row when the reader rewinds for the text pass.
+    if (layout.buffered) {
+        while (lines.length > layout.skippedLines && !lines[lines.length - 1].trim()) {
+            lines.pop();
+        }
+    }
     const header = layout.skippedLines > 0 ? (lines[layout.skippedLines - 1] ?? '').trim().split(/\s+/) : [];
     const judgement: FileJudgement = { rowsChecked: 0, shortRows: 0, findings: [], unjudged: [], stopped: [], header };
     let firstData = true;
     for (let index = layout.skippedLines; index < lines.length; index += 1) {
         const line = lines[index].trim();
-        if (!line || line.startsWith('#')) {
+        if (!layout.buffered && (!line || line.startsWith('#'))) {
             continue;
         }
         if (layout.rows === 'single' && !firstData) {
             break;
         }
         firstData = false;
-        const tokens = line.split(/\s+/);
+        const tokens = line ? line.split(/\s+/) : [];
         if (QUOTE.test(line)) {
             judgement.unjudged.push({ file: layout.file, line: index + 1, reason: 'quoted_values' });
             continue;
         }
+        const retry = layout.buffered?.retry;
+        if (retry && tokens.some(token => UNCOUNTED.test(token))) {
+            judgement.unjudged.push({ file: layout.file, line: index + 1, reason: 'list_directed_syntax' });
+            continue;
+        }
+        // Only a failed short record of this exact width can be retried.
+        // Reconstruct the values before checking types, just as the reader does.
+        if (retry && tokens.length === retry.width) {
+            const setting = code?.(retry.when_nonzero.toLowerCase());
+            if (!setting || !INTEGER.test(setting) || !Number.isSafeInteger(Number(setting))) {
+                judgement.unjudged.push({ file: layout.file, line: index + 1, reason: 'unknown_retry_setting' });
+                continue;
+            }
+            if (Number(setting) !== 0) {
+                tokens.splice(retry.insert_after, 0, ...retry.defaults);
+            }
+        }
         const { stop, decimal } = walkValues(tokens, layout.fields);
         if (decimal) {
             tally(judgement.stopped, 'decimal_in_integer', decimal.index, decimal.value, index + 1);
+            if (retry && !stop && tokens.length >= layout.needed) {
+                // Compiler-dependent acceptance cannot establish a successful parse.
+                judgement.unjudged.push({ file: layout.file, line: index + 1, reason: 'compiler_dependent_integer' });
+                continue;
+            }
         }
         if (stop) {
             judgement.rowsChecked += 1;
@@ -611,7 +681,7 @@ export function judgeFile(text: string, layout: InputReadLayout): FileJudgement 
         judgement.shortRows += 1;
         if (judgement.findings.length < MAX_FINDINGS_PER_FILE) {
             const missing = layout.columns.slice(tokens.length, layout.needed);
-            // SWAT+ reads on through any following line, comment-like or not.
+            // A direct read can continue onto the following line.
             const atEnd = !lines.slice(index + 1).some(rest => rest.trim().length > 0);
             judgement.findings.push({
                 file: layout.file,
@@ -621,7 +691,10 @@ export function judgeFile(text: string, layout: InputReadLayout): FileJudgement 
                 needed: layout.needed,
                 missing_columns: missing,
                 read_at: layout.readAt,
-                message: `${layout.file} line ${index + 1} has ${tokens.length} value`
+                message: layout.buffered
+                    ? `${layout.file} line ${index + 1} has ${tokens.length} of ${layout.needed} values. `
+                        + bufferedFailure(layout, layout.buffered)
+                    : `${layout.file} line ${index + 1} has ${tokens.length} value`
                     + `${tokens.length === 1 ? '' : 's'}; SWAT+ reads ${layout.needed} per record `
                     + `(${layout.readAt}), so `
                     + (atEnd ? 'the read reaches the end of the file' : 'it reads on into the next line')
@@ -746,6 +819,17 @@ function stoppedIssue(
         lost_columns: names,
         read_at: layout.readAt,
     };
+    if (layout.buffered) {
+        const decimal = group.kind === 'decimal_in_integer';
+        return {
+            ...detail,
+            severity: decimal ? 'warning' : 'error',
+            message: `${who} ${plural(group.rows, 'has', 'have')} an invalid value at ${at} `
+                + `for ${field.type} field ${field.name} (${example}). `
+                + (decimal ? 'The following stop depends on the compiler and occurs with gfortran. ' : '')
+                + bufferedFailure(layout, layout.buffered),
+        };
+    }
     if (group.kind === 'decimal_in_integer') {
         return {
             ...detail,
@@ -817,11 +901,15 @@ export function preflightInputs(
         code: path => {
             const ref = context.expectations.paths.get(path);
             const layout = context.expectations.layouts.get('codes.bsn');
-            if (!ref || !layout || codesFile?.kind !== 'text') {
+            if (!ref || ref.file.toLowerCase() !== 'codes.bsn' || !layout || codesFile?.kind !== 'text') {
                 return null;
             }
             const row = codesFile.text.split(/\r?\n/).slice(layout.skippedLines).find(line => line.trim());
-            return row?.trim().split(/\s+/)[ref.index] ?? null;
+            const tokens = row?.trim().split(/\s+/);
+            if (!tokens || tokens.slice(0, ref.index + 1).some(t => QUOTE.test(t) || UNCOUNTED.test(t))) {
+                return null;
+            }
+            return tokens[ref.index] ?? null;
         },
         named: file => cioFiles.some(item => item.file.toLowerCase() === file),
     };
@@ -863,7 +951,7 @@ export function preflightInputs(
             verdict.reason = 'sections';
             continue;
         }
-        const judgement = judgeFile(found.text, layout);
+        const judgement = judgeFile(found.text, layout, dataset.code);
         verdict.bad_value_rows = judgement.stopped
             .filter(group => group.kind !== 'decimal_in_integer')
             .reduce((sum, group) => sum + group.rows, 0);
@@ -871,6 +959,10 @@ export function preflightInputs(
         issues.push(...judgement.stopped.map(group => stoppedIssue(group, layout, judgement, dataset)));
         verdict.rows_checked = judgement.rowsChecked;
         verdict.rows_unjudged = judgement.unjudged.length;
+        if (layout.buffered && judgement.rowsChecked === 0 && judgement.unjudged.length > 0) {
+            verdict.outcome = 'unchecked';
+            verdict.reason = 'no_judged_rows';
+        }
         verdict.short_rows = judgement.shortRows;
         unjudgedRows += judgement.unjudged.length;
         for (const row of judgement.unjudged) {

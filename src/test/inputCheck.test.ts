@@ -216,6 +216,63 @@ suite('check_inputs - the verdict', () => {
     const GOOD_EXCO = ['title', 'header', '1 pt001 om1 null'].join('\n');
     const SHORT_EXCO = ['title', 'header', '1 pt001 om1'].join('\n');
 
+    test('a buffered retry needs the exact width, a readable nonzero setting and valid fields', () => {
+        const buffered = {
+            parse_line: 73, error_stop_line: 102,
+            retry: { when_nonzero: 'bsn_cc%nam1', width: 2, insert_after: 1, defaults: ['0.12'] },
+        };
+        const file = 'plants.plt';
+        const columns = [
+            column('id', { vartype: 'integer' }), column('frac', { vartype: 'real' }),
+            column('class', { vartype: 'character' }),
+        ];
+        const record = { role: 'main', at: 'reader.f90:67', loops: ['ic'], complete: true, columns, buffered };
+        const layouts = {
+            layout_format: '3', files: {
+                [file]: { file, filename_is_default: true, records: [record] },
+                'codes.bsn': {
+                    file: 'codes.bsn', filename_is_default: true, records: [{
+                        role: 'main', complete: true, columns: [
+                            column('pet'), column('event', { path: 'bsn_cc%nam1', vartype: 'integer' }),
+                        ],
+                    }],
+                },
+            },
+        };
+        const selected = expectationsFromLayouts(layouts);
+        const check = (row: string, setting: string) => preflightInputs(
+            'file.cio: t\nbasin codes.bsn\ndatabases plants.plt',
+            reader({ [file]: row, 'codes.bsn': setting }), { ...context, expectations: selected },
+        );
+        const plants = (row: string, setting: string) => check(row, setting).files.find(f => f.file === file)!;
+        assert.strictEqual(plants('1 0.4 grass', '2 0').outcome, 'match');
+        assert.strictEqual(plants('1 grass\n2 0.4 trees', '2 -1').rows_checked, 2);
+        assert.strictEqual(plants('1 grass', '2 1').outcome, 'match');
+        assert.strictEqual(plants('1 grass', '2 0').outcome, 'bad_value');
+        assert.strictEqual(plants('x grass', '2 1').outcome, 'bad_value');
+        assert.match(check('1 grass', '2 0').issues.find(i => i.file === file)!.message, /stops at reader.f90:102/);
+        assert.match(check('1\n2 0.4 trees', '2 1').findings[0].message, /stops at reader.f90:102/);
+        for (const setting of ['2', '2 1.2', '2*0 1', '2 1/']) {
+            assert.strictEqual(plants('1 grass', setting).rows_unjudged, 1);
+        }
+        assert.strictEqual(plants('1 /', '2 1').rows_unjudged, 1);
+        assert.strictEqual(plants('1 grass', '2').outcome, 'unchecked');
+        const decimal = check('1.5 0.4 grass', '2 1');
+        assert.strictEqual(decimal.coverage.unjudged[0].reason, 'compiler_dependent_integer');
+        assert.strictEqual(decimal.issues.find(i => i.file === file)!.severity, 'warning');
+        assert.strictEqual(plants('1 grass\n\n2 grass', '2 1').short_rows, 1);
+        assert.strictEqual(plants('1 grass\n\n', '2 1').short_rows, 0);
+        const schema = expectationsFromSchema({ tables: { plants: {
+            origin: 'tamandua', file_name: file, swat_layout: { read_at: record.at, buffered },
+            columns: columns.map(c => ({ name: c.name, swat: c })),
+        } } });
+        const fromSchema = schema.layouts.get(file)!;
+        assert.strictEqual(judgeFile('1 grass', fromSchema, () => '1').stopped.length, 0);
+        assert.strictEqual(judgeFile('1 grass', fromSchema).unjudged[0].reason, 'unknown_retry_setting');
+        buffered.retry.width = 3;
+        assert.strictEqual(expectationsFromLayouts(layouts).layouts.has(file), false);
+    });
+
     test('named files are listed once, and null names none', () => {
         const cio = ['file.cio: test', 'simulation time.sim print.prt', 'exco exco.exc null exco.exc', 'basin null null'].join('\n');
         assert.deepStrictEqual(namedFiles(cio).map(item => [item.label, item.file, item.line]),

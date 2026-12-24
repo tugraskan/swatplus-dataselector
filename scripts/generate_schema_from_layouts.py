@@ -397,6 +397,7 @@ def generated_table(
         "swat_layout": {
             "readers": layout.get("readers", []),
             "read_at": main["at"],
+            **({"buffered": main["buffered"]} if main.get("buffered") else {}),
             "values_read": len(read),
             "record_widths": widths,
             "rows": row_shape(layout),
