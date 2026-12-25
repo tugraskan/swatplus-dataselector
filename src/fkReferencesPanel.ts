@@ -8,6 +8,9 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import { SwatIndexer } from './indexer';
+import { getSharedEnrichedSchema } from './enrichedSchema';
+import { SwatIndexerDatasetModel } from './datasetEngine';
+import { reviewRows } from './inputLinksCore';
 
 export class SwatFKReferencesPanel {
     public static currentPanel: SwatFKReferencesPanel | undefined;
@@ -251,6 +254,8 @@ export class SwatFKReferencesPanel {
             `;
         }
 
+        const reviewHtml = this._getLinkReviewHtml();
+
         return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -409,6 +414,7 @@ export class SwatFKReferencesPanel {
         </div>
     </div>
 
+    ${reviewHtml}
     ${fileCioHtml}
     ${refsHtml}
 
@@ -468,6 +474,42 @@ export class SwatFKReferencesPanel {
     </script>
 </body>
 </html>`;
+    }
+
+    /** Links in this dataset's files where the Editor and the Fortran differ. */
+    private _getLinkReviewHtml(): string {
+        const links = getSharedEnrichedSchema()?.linksIndex;
+        if (!links) {
+            return '';
+        }
+        const rows = reviewRows(new SwatIndexerDatasetModel(this.indexer), links);
+        if (rows.length === 0) {
+            return '';
+        }
+        const cell = (value: string) => `<td>${this._escapeHtml(value)}</td>`;
+        return `
+            <div class="file-section">
+                <h3 class="file-header" data-action="toggle-section" data-section-id="link-review">
+                    <span class="toggle-icon">▼</span>
+                    Links to review: Editor and Fortran differ
+                    <span class="badge">${rows.length} targets</span>
+                </h3>
+                <div id="link-review" class="file-content">
+                    <p>A target with no Fortran comparison is missing evidence, not a broken link.
+                    Comparisons are from ${this._escapeHtml(links.revision())}.</p>
+                    <table class="refs-table">
+                        <thead><tr>
+                            <th>File</th><th>Column</th><th>In the file</th><th>In SWAT+</th>
+                            <th>Target</th><th>Editor</th><th>Fortran</th><th>This dataset</th>
+                        </tr></thead>
+                        <tbody>${rows.map(row => `<tr>${[
+                            row.file, row.position, row.column, row.swatName,
+                            row.target, row.editor, row.fortran, row.dataset,
+                        ].map(cell).join('')}</tr>`).join('')}</tbody>
+                    </table>
+                </div>
+            </div>
+        `;
     }
 
     private _getNoIndexHtml(): string {

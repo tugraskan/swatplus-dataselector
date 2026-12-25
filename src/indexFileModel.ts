@@ -16,6 +16,7 @@ import {
     scanIncomingReferences,
     mergeIncomingReferences,
     ENTITY_FILE_ALIASES,
+    decisionTableFile,
 } from './datasetEngineCore';
 
 interface IndexRow {
@@ -55,11 +56,21 @@ interface SchemaDoc {
 
 export class IndexFileDatasetModel implements DatasetModel {
     private fileByTable = new Map<string, string>();
+    /** Decision tables the index has rows of but no file name for, both ways. */
+    private decisionTables = new Map<string, string>();
+    private decisionFiles = new Map<string, string>();
     private fkEdgeCache = new Map<string, FkEdge[]>();
 
     constructor(private index: IndexFile, private schema: SchemaDoc) {
         for (const [file, table] of Object.entries(index.fileTableMap ?? {})) {
             this.fileByTable.set(table, file);
+        }
+        for (const [table, rows] of Object.entries(index.tables ?? {})) {
+            const file = this.fileByTable.has(table) ? undefined : decisionTableFile(rows[0]);
+            if (file && !index.fileTableMap?.[file]) {
+                this.decisionTables.set(file, table);
+                this.decisionFiles.set(table, file);
+            }
         }
     }
 
@@ -69,8 +80,9 @@ export class IndexFileDatasetModel implements DatasetModel {
 
     getRow(table: string, pk: string): EngineRow | undefined {
         const target = pk.toLowerCase();
-        const row = (this.index.tables[table] ?? []).find(
+        const matches = (this.index.tables[table] ?? []).filter(
             r => (r.pkValueLower ?? String(r.pkValue).toLowerCase()) === target);
+        const row = matches.find(r => String(r.pkValue) === pk) ?? matches[0];
         return row ? this.toEngineRow(row) : undefined;
     }
 
@@ -103,16 +115,17 @@ export class IndexFileDatasetModel implements DatasetModel {
             .map(r => ({
                 fromTable: r.sourceTable, fromColumn: r.sourceColumn, fromPk: '',
                 fromFile: r.sourceFile, fromLine: r.sourceLine,
+                value: String(r.fkValue).trim(),
             }));
         return mergeIncomingReferences(fromIndex, scanIncomingReferences(this, table, pk));
     }
 
     getFileName(table: string): string | undefined {
-        return this.fileByTable.get(table);
+        return this.fileByTable.get(table) ?? this.decisionFiles.get(table);
     }
 
     getTableForFile(file: string): string | undefined {
-        return this.index.fileTableMap?.[file];
+        return this.index.fileTableMap?.[file] ?? this.decisionTables.get(file);
     }
 
     getTableNames(): string[] {
@@ -128,6 +141,6 @@ export class IndexFileDatasetModel implements DatasetModel {
         if (aliasFile && this.index.fileTableMap?.[aliasFile]) {
             return this.index.fileTableMap[aliasFile];
         }
-        return this.index.fileTableMap?.[key];
+        return this.getTableForFile(key);
     }
 }

@@ -10,7 +10,8 @@
  * agent responses stay compact.
  */
 
-import { DatasetModel, EngineRow } from './datasetEngineCore';
+import { DatasetModel, EngineRow, differsInCase, editorReferences } from './datasetEngineCore';
+import { InputLinksIndex, allRows, comparisonsInto, rowKey } from './inputLinksCore';
 
 export type QueryOperator =
     | 'equals' | 'contains' | 'gt' | 'gte' | 'lt' | 'lte' | 'in' | 'is_empty';
@@ -34,6 +35,7 @@ export interface QueryResult {
     rows: EngineRow[];
     total: number;      // total matches before the limit
     truncated: boolean; // true when total > returned rows
+    notes?: string[];   // what the rows alone do not say
 }
 
 const DEFAULT_LIMIT = 100;
@@ -124,19 +126,60 @@ export function queryRows(
     };
 }
 
-/** Rows nothing references — candidates for unused/dead data. */
+/** At most this many rows are named in one note. */
+const NOTED_ROWS = 10;
+
+function note(rows: string[], text: string): string[] {
+    if (rows.length === 0) {
+        return [];
+    }
+    const more = rows.length > NOTED_ROWS ? `, and ${rows.length - NOTED_ROWS} more` : '';
+    return [`${text}: ${rows.slice(0, NOTED_ROWS).join(', ')}${more}.`];
+}
+
+/**
+ * Rows nothing references — candidates for unused/dead data. An Editor link or a
+ * name comparison SWAT+ is known to make takes a row off the list. A comparison
+ * that may not run, or that matches only in another letter case, does not: the
+ * row stays, with a note.
+ */
 export function findOrphans(
     model: DatasetModel,
     table: string,
-    options: { limit?: number } = {},
+    options: { limit?: number; links?: InputLinksIndex } = {},
 ): QueryResult {
     const limit = options.limit ?? DEFAULT_LIMIT;
-    const orphans = model.getRows(table).filter(
-        row => model.getIncomingReferences(table, row.pk).length === 0);
+    const rows = allRows(model, table);
+    const names = new Set(rows.map(row => row.pk));
+    const into = options.links ? comparisonsInto(model, options.links, table) : undefined;
+    const possible: string[] = [];
+    const caseOnly: string[] = [];
+    const orphans = rows.filter(row => {
+        const compared = into?.get(rowKey(row)) ?? [];
+        if (compared.some(item => !item.unconfirmed)) {
+            return false;
+        }
+        const label = `\`${row.pk}\` (line ${row.line})`;
+        const references = editorReferences(model, row, names);
+        if (references.length > 0) {
+            if (references.every(ref => differsInCase(ref, row.pk))) {
+                caseOnly.push(label);
+            }
+            return false;
+        }
+        if (compared.length > 0) {
+            possible.push(label);
+        }
+        return true;
+    });
     return {
         rows: orphans.slice(0, limit),
         total: orphans.length,
         truncated: orphans.length > limit,
+        notes: [
+            ...note(possible, 'Listed, with a Fortran comparison that is not confirmed to reach them (find_references says why)'),
+            ...note(caseOnly, 'Not listed, but the Editor links to them differ in letter case, and SWAT+ compares names exactly'),
+        ],
     };
 }
 
@@ -147,8 +190,9 @@ export function renderQueryResult(
     heading: string,
     columns?: string[],
 ): string {
+    const notes = (result.notes ?? []).flatMap(text => ['', `_${text}_`]);
     if (result.total === 0) {
-        return `No rows in \`${fileName}\` match ${heading}.`;
+        return [`No rows in \`${fileName}\` match ${heading}.`, ...notes].join('\n');
     }
     const shown = result.truncated
         ? `${result.rows.length} of ${result.total}`
@@ -170,5 +214,6 @@ export function renderQueryResult(
     if (result.truncated) {
         lines.push('', `_Showing the first ${result.rows.length}; refine the query to narrow results._`);
     }
+    lines.push(...notes);
     return lines.join('\n');
 }

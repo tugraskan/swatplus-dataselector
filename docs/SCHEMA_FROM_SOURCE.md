@@ -75,6 +75,44 @@ dropped, is written next to the built schema.
     do: skip it. Ames's `tillage.til` has no title line, so SWAT+ never reads
     its first record, `bedderd`.
 
+## Input links: three separate facts
+
+SWAT+ finds a named row by comparing strings, for example `if (sd_chd1(i)%name ==
+sd_dat(ichi)%hydc)`. Tamandua's layouts list those comparisons per column. The
+generator puts them beside the editor's links in the schema's `input_links` section,
+by source file. It never changes a table or its `foreign_keys`.
+
+| Fact | Comes from | Says |
+|---|---|---|
+| Editor | the editor schema | the Editor relates the column to a file |
+| Fortran | layout `references` | SWAT+ compares the value with a name from a file, at a cited line of the stated revision |
+| Dataset | the index, at run time | a row of the target holds the value |
+
+Each link has a `status`: `match`; `more_in_fortran`, `different`, `fortran_only` and
+`editor_only`, which are for review; `not_read` and `unplaced`, editor links on a column
+SWAT+ does not read; and `special`, child lines of `management.sch`, `plant.ini` and
+decision tables, where the kind of line decides the target and the existing rules apply.
+`editor_only` means this export holds no comparison. That is missing evidence, not a
+broken link. The report written beside the schema lists every link to review.
+
+### When a comparison counts as a reference
+
+A comparison in the source is not yet a lookup SWAT+ makes. `find_references` and
+`find_orphans` count one only when all of these hold:
+
+- **The name is equal letter for letter.** `HYD1` does not match `hyd1` in SWAT+. Navigation
+  still offers such a row when there is nothing better, and says why.
+- **The condition around it is known and holds.** `res_read.f90` searches `res_conds.dat`
+  only for release names beginning with `ctbl_`, and `res_rel.dtl` only for the others.
+- **The row is the one SWAT+ keeps.** Most of these loops stop at the first match, so a
+  second row of the same name is never used.
+
+Conditions are not in Tamandua's layouts. The generator has a short list of sites read by
+hand (`_REVIEWED_COMPARISONS`), written to the schema as `applies` only when the layouts'
+commit and source fingerprint match the tree they were read in. For any other source, an
+edited one included, and for sites not on the list, the comparison is shown with its
+citation and "when it runs is not known", and hides no orphan.
+
 ## Measured on Ames (SWAT+ 62.0.0 layouts)
 
 Indexing with the static editor schema and with the generated one, both with
@@ -107,9 +145,10 @@ Editor v2.2.0 for revision 60.5.4.
 
 ## Not covered yet
 
-- File links are still the editor schema's. Deriving them from the Fortran
-  (SWAT+ matches names at run time, `if (hru_db(i)%dbsc%land_use_mgt ==
-  lum(ilum)%name)`) is planned in Tamandua.
+- Foreign keys are still the editor schema's. The Fortran's comparisons are shown
+  beside them (above) and never replace or repair one.
+- A comparison whose target column cannot be placed in the index is reported as
+  "not checked". So are links on the child lines of files with no special handling.
 - Which of two alternative forms applies is not known -- the branch condition
   is not in Tamandua's facts yet -- so both are accepted.
 - `management.sch` operation lines are read by a routine the layout does not

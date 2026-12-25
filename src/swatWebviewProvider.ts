@@ -239,7 +239,7 @@ export class SwatDatasetWebviewProvider implements vscode.WebviewViewProvider {
                             if (typeof data.path === 'string') {
                                 this.indexer.setSchemaPath(data.path || null);
                                 vscode.window.showInformationMessage(data.path
-                                    ? `SWAT+ schema set to: ${data.path}`
+                                    ? `SWAT+ schema set to: ${data.path}. Rebuild the index to apply it.`
                                     : 'SWAT+ schema set to automatic: built from SWAT+ source. Rebuild the index to apply it.');
                                 this._updateWebview();
                             }

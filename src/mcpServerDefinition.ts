@@ -9,7 +9,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { isIndexCacheCompatible } from './indexCacheUtils';
+import { cachedSchemaFingerprint, isIndexCacheCompatible, schemaFileFingerprint } from './indexCacheUtils';
 
 /**
  * Builds the `--index` / `--dataset` arguments for `dist/mcp-server.js` from
@@ -23,8 +23,14 @@ import { isIndexCacheCompatible } from './indexCacheUtils';
  * dataset, or with a cache that fails the version check or fails to parse, no
  * dataset flag is passed and the server runs in docs-only mode (see
  * docs/MCP_SERVER.md) rather than guessing at a state that was not verified.
+ *
+ * `schemaPath` is the schema the server will be given. A cache built with other
+ * content, or one that does not say what it was built with, is not reused: its
+ * rows might not line up with the links and docs.
  */
-export function resolveMcpServerDatasetArgs(datasetPath: string | undefined): string[] {
+export function resolveMcpServerDatasetArgs(
+    datasetPath: string | undefined, schemaPath: string | undefined,
+): string[] {
     if (!datasetPath) {
         return [];
     }
@@ -33,7 +39,9 @@ export function resolveMcpServerDatasetArgs(datasetPath: string | undefined): st
     if (fs.existsSync(indexPath)) {
         try {
             const payload = JSON.parse(fs.readFileSync(indexPath, 'utf-8'));
-            if (isIndexCacheCompatible(payload?.version)) {
+            const builtWith = cachedSchemaFingerprint(payload);
+            if (isIndexCacheCompatible(payload?.version)
+                && builtWith !== undefined && builtWith === schemaFileFingerprint(schemaPath)) {
                 return ['--index', indexPath];
             }
         } catch {
@@ -45,16 +53,28 @@ export function resolveMcpServerDatasetArgs(datasetPath: string | undefined): st
     return ['--dataset', datasetPath];
 }
 
+/** `--schema` for the schema the extension indexes with, so both answer from one. */
+export function resolveMcpServerSchemaArgs(schemaPath: string | undefined): string[] {
+    return schemaPath && fs.existsSync(schemaPath) ? ['--schema', schemaPath] : [];
+}
+
 /**
  * The `version` string passed to `McpStdioServerDefinition`. VS Code prompts
  * to refresh a client's tool list when this changes between calls to
  * `provideMcpServerDefinitions`, so it must change whenever the arguments the
  * server would be spawned with change -- switching datasets in particular,
- * since that changes which tools have data to answer with.
+ * since that changes which tools have data to answer with, and the schema, since
+ * that changes the docs and links they answer from.
  */
 export function resolveMcpServerDefinitionVersion(
     extensionVersion: string,
-    datasetPath: string | undefined
+    datasetPath: string | undefined,
+    schemaPath?: string
 ): string {
-    return datasetPath ? `${extensionVersion}:${datasetPath}` : extensionVersion;
+    const parts = [extensionVersion, ...(datasetPath ? [datasetPath] : [])];
+    if (schemaPath) {
+        // A rebuilt schema keeps its path, so its content counts as well.
+        parts.push((schemaFileFingerprint(schemaPath) ?? 'unreadable').slice(0, 'sha256:'.length + 12));
+    }
+    return parts.join(':');
 }

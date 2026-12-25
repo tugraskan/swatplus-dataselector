@@ -331,7 +331,11 @@ export async function setupWorkspace(options: WorkspaceSetupOptions): Promise<Se
     // that registry, so they still need this entry in .mcp.json, built the
     // same way (process.execPath, the same --index/--dataset resolution).
     const serverJsPath = vscode.Uri.joinPath(options.extensionUri, 'dist', 'mcp-server.js').fsPath;
-    const datasetArgs = resolveMcpServerDatasetArgs(options.selectedDatasetPath);
+    // No --schema is written, so the server uses the shipped one: reuse a cache
+    // only if it was built with that.
+    const shippedSchema = vscode.Uri.joinPath(
+        options.extensionUri, 'resources', 'schema', 'swatplus-generated-schema.json').fsPath;
+    const datasetArgs = resolveMcpServerDatasetArgs(options.selectedDatasetPath, shippedSchema);
     await mergeMcpServer(claudeMcpUri, 'mcpServers', 'swatplus-dataset', {
         command: process.execPath,
         args: [serverJsPath, ...datasetArgs]

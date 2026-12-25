@@ -12,6 +12,10 @@
  */
 
 import { EnrichedSchemaIndex, OutputSchemaIndex } from './enrichedSchemaCore';
+import {
+    InputLinksIndex, allRows, comparisonsInto, describeRowLinks, describeLinksTo, namedRows,
+    renderLinkDefinition, rowKey,
+} from './inputLinksCore';
 
 /** A single indexed record from a SWAT+ input file. */
 export interface EngineRow {
@@ -36,15 +40,20 @@ export interface IncomingReference {
     fromPk: string;
     fromFile: string;
     fromLine: number;
+    /** The referring value as written. Lookups ignore its case; SWAT+ does not. */
+    value?: string;
 }
 
 /**
  * The abstract dataset the engine reads. All name lookups are case-insensitive by
- * contract; implementations normalize keys.
+ * contract; implementations normalize keys. Where names differ only in letter
+ * case, `getRow` prefers the one written as asked, and the first of equal ones.
  */
 export interface DatasetModel {
     getRow(table: string, pk: string): EngineRow | undefined;
     getRows(table: string): EngineRow[];
+    /** Rows sharing a key with one in `getRows`, when that keeps one per key. */
+    getRepeatedRows?(table: string): EngineRow[];
     getForeignKeys(table: string): FkEdge[];
     getIncomingReferences(table: string, pk: string): IncomingReference[];
     getFileName(table: string): string | undefined;
@@ -65,6 +74,21 @@ export const ENTITY_FILE_ALIASES: { [kind: string]: string } = {
     plant: 'plants.plt',
     soil: 'soils.sol',
 };
+
+/** The file name of a path written on any system, in lower case as the index's file map has it. */
+function lowerBaseName(file: string): string {
+    return (file.split(/[\\/]/).pop() ?? '').toLowerCase();
+}
+
+/**
+ * The file a decision table's rows came from. The indexer reads every `*.dtl`
+ * file but maps only those the schema names, so for the rest (`res_rel.dtl`) the
+ * rows are the one record of it.
+ */
+export function decisionTableFile(row: { file: string } | undefined): string | undefined {
+    const name = lowerBaseName(row?.file ?? '');
+    return name.endsWith('.dtl') ? name : undefined;
+}
 
 /**
  * Scan every table's foreign-key columns for rows whose value matches a target
@@ -94,7 +118,7 @@ export function scanIncomingReferences(
                 if (value && value === key) {
                     refs.push({
                         fromTable: srcTable, fromColumn: edge.column, fromPk: row.pk,
-                        fromFile: row.file, fromLine: row.line,
+                        fromFile: row.file, fromLine: row.line, value: row.values[edge.column].trim(),
                     });
                 }
             }
@@ -120,10 +144,48 @@ export function mergeIncomingReferences(
     return [...byKey.values()];
 }
 
+/**
+ * The Editor references of one row. They ignore letter case, except that a value
+ * naming another row exactly belongs to that row: `HYD1` is not a reference to
+ * `hyd1` when both exist. `names` are the table's row names, if already known.
+ */
+export function editorReferences(
+    model: DatasetModel, row: EngineRow,
+    names: ReadonlySet<string> = new Set(allRows(model, row.table).map(item => item.pk)),
+): IncomingReference[] {
+    return model.getIncomingReferences(row.table, row.pk).filter(ref =>
+        ref.value === undefined || ref.value === row.pk || !names.has(ref.value));
+}
+
+/** Whether a reference reaches a row only by ignoring letter case. */
+export function differsInCase(ref: IncomingReference, name: string): boolean {
+    return ref.value !== undefined && ref.value !== name
+        && ref.value.toLowerCase() === name.toLowerCase();
+}
+
+/** What a reader must know when an id does not name one row exactly. */
+function describeNameMatch(model: DatasetModel, row: EngineRow, id: string): string[] {
+    const wanted = id.trim().toLowerCase();
+    const same = allRows(model, row.table).filter(item => item.pk.toLowerCase() === wanted);
+    const lines: string[] = [];
+    if (row.pk !== id.trim()) {
+        lines.push(`_No row is named exactly \`${id}\`. This is \`${row.pk}\`: letter case differs, `
+            + 'and SWAT+ compares names exactly._');
+    }
+    if (same.length > 1) {
+        lines.push(`_Names equal apart from letter case: ${namedRows(same)}._`);
+    }
+    return lines;
+}
+
 /** Documentation sources the engine draws on when rendering. */
 export interface EngineDocs {
     input?: EnrichedSchemaIndex;
     output?: OutputSchemaIndex;
+    /** Editor links beside the comparisons in the Fortran. */
+    links?: InputLinksIndex;
+    /** What the schema in use does not carry, said when a lookup finds nothing. */
+    gaps?: string;
 }
 
 const NULL_VALUES = new Set(['', 'null', 'none', '0']);
@@ -158,6 +220,7 @@ export function describeEntity(
     }
     lines.push('');
     lines.push(`_${fileName}:${row.line}_`);
+    lines.push(...describeNameMatch(model, row, pk));
 
     // Foreign-key relationships first — these are the "what is it connected to".
     const fkByColumn = new Map(model.getForeignKeys(table).map(fk => [fk.column.toLowerCase(), fk]));
@@ -178,6 +241,8 @@ export function describeEntity(
             let entry = `- **${column}** → \`${value}\` in \`${targetFile}\``;
             if (!targetRow) {
                 entry += ' ⚠ _(unresolved)_';
+            } else if (targetRow.pk !== value.trim() && targetRow.pk.toLowerCase() === value.trim().toLowerCase()) {
+                entry += ` ⚠ _(the row is \`${targetRow.pk}\`; SWAT+ compares names exactly)_`;
             }
             if (colDoc?.description) {
                 entry += `\n  ${colDoc.description}`;
@@ -195,6 +260,9 @@ export function describeEntity(
         lines.push('## Connections');
         lines.push(...relationships);
     }
+    if (docs.links) {
+        lines.push(...describeRowLinks(model, docs.links, fileName, row));
+    }
     if (plainValues.length > 0) {
         lines.push('');
         lines.push('## Values');
@@ -202,7 +270,7 @@ export function describeEntity(
     }
 
     // Incoming references — what points at this entity.
-    const incoming = model.getIncomingReferences(table, row.pk);
+    const incoming = editorReferences(model, row);
     if (incoming.length > 0) {
         lines.push('');
         lines.push(`## Referenced by (${incoming.length})`);
@@ -231,20 +299,35 @@ export function findReferences(
     model: DatasetModel,
     table: string,
     pk: string,
+    docs: EngineDocs = {},
 ): string {
     const fileName = model.getFileName(table) ?? table;
     const row = model.getRow(table, pk);
     const displayPk = row?.pk ?? pk;
-    const incoming = model.getIncomingReferences(table, displayPk);
+    const incoming = row ? editorReferences(model, row) : model.getIncomingReferences(table, pk);
+    const nameNotes = row ? describeNameMatch(model, row, pk) : [];
+    // Every row of exactly this name: SWAT+ may keep only one of them.
+    const rows = row ? allRows(model, row.table).filter(item => item.pk === row.pk) : [];
+    const listed = new Set(incoming.map(ref => `${ref.fromFile}:${ref.fromLine}:${ref.fromColumn.toLowerCase()}`));
+    const into = docs.links && row ? comparisonsInto(model, docs.links, row.table) : undefined;
+    const compared = rows.flatMap(item => into?.get(rowKey(item)) ?? []).filter(item =>
+        !listed.has(`${item.row.file}:${item.row.line}:${item.link.column?.toLowerCase()}`));
+    const evidence = docs.links ? describeLinksTo(model, docs.links, table, compared) : [];
     if (incoming.length === 0) {
-        return `Nothing references \`${displayPk}\` in \`${fileName}\`.`;
+        const none = compared.some(item => !item.unconfirmed)
+            ? `No Editor link references \`${displayPk}\` in \`${fileName}\`.`
+            : `Nothing references \`${displayPk}\` in \`${fileName}\`.`;
+        return [none, ...nameNotes, ...evidence].join('\n');
     }
-    const lines = [`# References to ${fileName} — ${displayPk} (${incoming.length})`, ''];
+    const lines = [`# References to ${fileName} — ${displayPk} (${incoming.length})`, ...nameNotes, ''];
     for (const ref of incoming) {
         const fromFile = model.getFileName(ref.fromTable) ?? ref.fromTable;
         const rowPart = ref.fromPk ? ` of row \`${ref.fromPk}\`` : '';
-        lines.push(`- \`${fromFile}\`:${ref.fromLine} — ${ref.fromColumn}${rowPart}`);
+        lines.push(`- \`${fromFile}\`:${ref.fromLine} — ${ref.fromColumn}${rowPart}`
+            + (differsInCase(ref, displayPk)
+                ? ` ⚠ _names \`${ref.value}\`; SWAT+ compares names exactly_` : ''));
     }
+    lines.push(...evidence);
     return lines.join('\n');
 }
 
@@ -259,6 +342,9 @@ export function lookupDocs(
 ): string {
     // Column-specific lookup.
     if (column) {
+        const link = docs.links?.forColumn(file, column);
+        const linkLines = link && docs.links
+            ? ['', '## Link evidence', ...renderLinkDefinition(link), docs.links.citation()] : [];
         const inputCol = docs.input?.getColumnDoc(file, column);
         if (inputCol) {
             const lines = [`# ${file} — ${column}`, ''];
@@ -276,6 +362,7 @@ export function lookupDocs(
             if (inputCol.source_ref) {
                 lines.push('', `_Source: ${inputCol.source_ref}_`);
             }
+            lines.push(...linkLines);
             return lines.join('\n');
         }
         const outputCol = docs.output?.getColumnDoc(file, column);
@@ -293,7 +380,10 @@ export function lookupDocs(
             }
             return lines.join('\n');
         }
-        return `No documentation for column \`${column}\` in \`${file}\`.`;
+        if (linkLines.length > 0) {
+            return [`# ${file} — ${column}`, ...linkLines].join('\n');
+        }
+        return `No documentation for column \`${column}\` in \`${file}\`.${gapText(docs)}`;
     }
 
     // File-level lookup.
@@ -319,7 +409,11 @@ export function lookupDocs(
         }
         return lines.join('\n');
     }
-    return `No documentation for \`${file}\`.`;
+    return `No documentation for \`${file}\`.${gapText(docs)}`;
+}
+
+function gapText(docs: EngineDocs): string {
+    return docs.gaps ? ` ${docs.gaps}` : '';
 }
 
 function factList(pairs: Array<[string, string | undefined]>): string {

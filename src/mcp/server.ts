@@ -30,8 +30,12 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 
 import { IndexFileDatasetModel, IndexFile } from '../indexFileModel';
 import { EngineDocs } from '../datasetEngineCore';
-import { EnrichedSchemaIndex, OutputSchemaIndex } from '../enrichedSchemaCore';
+import { EnrichedSchemaIndex, OutputSchemaIndex, describeSchemaGaps } from '../enrichedSchemaCore';
+import {
+    cachedSchemaFingerprint, describeIndexProblem, describeSchemaMismatch, schemaFingerprint,
+} from '../indexCacheUtils';
 import { createEngineHost } from '../engineTools';
+import { InputLinksIndex } from '../inputLinksCore';
 import {
     RunOutcome,
     countIndexedRows,
@@ -496,13 +500,10 @@ function main(): void {
     if (!indexPath && args.dataset) {
         indexPath = buildIndex(args.dataset, args);
     }
-    // Column docs and link edges come from the schema built from SWAT+ source
-    // (Tamandua facts, each citing its declaration). An explicitly passed
-    // schema is used when it carries docs -- a generated one, or an enriched
-    // one someone still points at deliberately.
-    const schemaPath = args.schema && /generated|enriched/.test(path.basename(args.schema))
-        ? args.schema
-        : defaultSchemaPath('swatplus-generated-schema.json');
+    // One schema for the index, the link edges, the docs and the comparisons.
+    // A passed schema is used as it is, whatever its name. One without docs has
+    // none here either: another schema's could be for another SWAT+ revision.
+    const schemaPath = args.schema ?? defaultSchemaPath('swatplus-generated-schema.json');
     const outputSchemaPath = args.outputSchema ?? defaultSchemaPath('swatplus-output-schema.json');
 
     // A dataset is optional: without --index/--dataset the server still serves
@@ -511,19 +512,47 @@ function main(): void {
     const index: IndexFile = indexPath
         ? loadJson<IndexFile>(indexPath)
         : { tables: {}, fkReferences: [], fileTableMap: {} };
+    const indexProblem = describeIndexProblem(index);
+    if (indexProblem) {
+        throw new Error(`Cannot use --index ${indexPath}: ${indexProblem}. Rebuild the index in VS Code, `
+            + 'or start the server with --dataset <TxtInOut-dir> to build one.');
+    }
     if (!indexPath) {
         process.stderr.write(
             'note: no --index/--dataset given; running in docs-only mode '
             + '(lookup_docs works; dataset tools return no results).\n');
     }
-    const enrichedRaw = loadJson<{ tables: { [f: string]: { columns?: unknown[] } } }>(schemaPath);
-    const model = new IndexFileDatasetModel(index, enrichedRaw as never);
-    const docs: EngineDocs = {
-        input: new EnrichedSchemaIndex(enrichedRaw as never),
-        output: fs.existsSync(outputSchemaPath)
-            ? new OutputSchemaIndex(loadJson(outputSchemaPath))
-            : undefined,
+    const readSchema = () => {
+        const raw = loadJson<{ tables: { [f: string]: { columns?: unknown[] } } }>(schemaPath);
+        if (!raw || typeof raw.tables !== 'object') {
+            throw new Error(`Cannot use the schema ${schemaPath}: it has no tables.`);
+        }
+        const gaps = describeSchemaGaps(raw);
+        if (gaps) {
+            process.stderr.write(`note: ${schemaPath}: ${gaps}\n`);
+        }
+        const docs: EngineDocs = {
+            input: new EnrichedSchemaIndex(raw as never),
+            output: fs.existsSync(outputSchemaPath)
+                ? new OutputSchemaIndex(loadJson(outputSchemaPath))
+                : undefined,
+            links: new InputLinksIndex(raw as never),
+            gaps,
+        };
+        return { raw, docs };
     };
+    const schema = readSchema();
+    const mismatch = describeSchemaMismatch(index, schemaFingerprint(schema.raw));
+    if (mismatch) {
+        throw new Error(`Cannot use --index ${indexPath} with the schema ${schemaPath}: ${mismatch}. `
+            + 'Pass the schema it was built with as --schema, rebuild the index, or start the server '
+            + 'with --dataset <TxtInOut-dir> to build one.');
+    }
+    if ((index as { version?: unknown }).version !== undefined && !cachedSchemaFingerprint(index)) {
+        process.stderr.write(`note: ${indexPath} does not say which schema it was built with, so it is `
+            + `not checked against ${schemaPath}. Rebuild the index if they may differ.\n`);
+    }
+    const model = new IndexFileDatasetModel(index, schema.raw as never);
 
     // Shared host so the MCP tools behave identically to the @swat chat participant.
     //
@@ -537,7 +566,7 @@ function main(): void {
         datasetDir?: string;
         indexPath?: string;
     } = {
-        host: createEngineHost(model, docs),
+        host: createEngineHost(model, schema.docs),
         datasetDir: args.dataset,
         indexPath,
     };
@@ -639,7 +668,11 @@ function main(): void {
         }
 
         let built: string;
+        let current: ReturnType<typeof readSchema>;
         try {
+            // Read again: the file may have been rebuilt since the server started,
+            // and the index is built from it as it is now.
+            current = readSchema();
             built = buildIndex(datasetDir, args);
         } catch (err) {
             // The previous dataset stays active. A failed switch that also
@@ -654,8 +687,8 @@ function main(): void {
 
         const loaded = loadJson<IndexFile>(built);
         state.host = createEngineHost(
-            new IndexFileDatasetModel(loaded, enrichedRaw as never),
-            docs,
+            new IndexFileDatasetModel(loaded, current.raw as never),
+            current.docs,
         );
         state.datasetDir = datasetDir;
         state.indexPath = built;

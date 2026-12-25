@@ -10,6 +10,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 import { SwatIndexer } from './indexer';
 import { getSharedEnrichedSchema, columnDocTooltip } from './enrichedSchema';
+import { linkTooltip } from './inputLinksCore';
 
 export class SwatSingleTableViewerPanel {
     private static panels: Map<string, SwatSingleTableViewerPanel> = new Map();
@@ -732,6 +733,10 @@ export class SwatSingleTableViewerPanel {
                                         getSharedEnrichedSchema()?.getColumnDoc(fileName, col));
                                     if (docText) {
                                         tooltip += `\n\n${docText}`;
+                                    }
+                                    const link = getSharedEnrichedSchema()?.linksIndex.forHeader(fileName, col);
+                                    if (link) {
+                                        tooltip += `\n\n${linkTooltip(link)}`;
                                     }
                                 }
                                 if (isFilePointer && typeof filePointers === 'object') {

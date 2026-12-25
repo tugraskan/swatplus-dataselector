@@ -268,5 +268,208 @@ class TestWhatIsKept(Case):
         self.assertEqual(g.field_type(None), "CharField")
 
 
+def ref(file_name, at, column="name", position=1, role="main", through=()):
+    return {"file": file_name, "column": column, "path": f"x%{column}", "role": role,
+            "position": position, "evidence": [at], "through": list(through)}
+
+
+def linked(column, *references):
+    return {**column, "references": list(references)}
+
+
+class TestInputLinks(Case):
+    """Editor links and Fortran comparisons, side by side."""
+
+    def links(self, columns, fks=(), file_name="a.dat", names=("name", "one", "two"),
+              targets=("t1.dat", "t2.dat"), extra_records=(), metadata=None):
+        layouts = {file_name: layout(file_name, columns, extra_records=extra_records)}
+        editors = {file_name: editor_table(file_name, list(names), fks=list(fks))}
+        for target in targets:
+            layouts[target] = layout(target, [col("nm", "t%nm", "character")])
+            editors[target] = editor_table(target, ["name"])
+        headers = self.header_dir({file_name: "t\n" + " ".join(names) + "\n",
+                                   **{t: "t\nname\n" for t in targets}})
+        schema, _ = build(layouts, editors, [headers], metadata=metadata)
+        return schema, schema["input_links"]["files"].get(file_name, [])
+
+    def columns(self, *one):
+        return [col("name", "a%name", "character"),
+                linked(col("onec", "a%onec", "character"), *one)]
+
+    def test_each_comparison_of_the_two_sources_has_its_own_status(self):
+        t1, t2 = ref("t1.dat", "r.f90:1", "nm"), ref("t2.dat", "r.f90:2", "nm")
+        for fks, refs, status in (
+            ([("one", "t1_dat")], [t1], "match"),
+            ([("one", "t1_dat")], [t1, t2], "more_in_fortran"),
+            ([("one", "t1_dat")], [t2], "different"),
+            ([("one", "t1_dat")], [], "editor_only"),
+            ([], [t1], "fortran_only"),
+        ):
+            with self.subTest(status=status):
+                _, [entry] = self.links(self.columns(*refs), fks)
+                self.assertEqual(entry["status"], status)
+                self.assertEqual((entry["position"], entry["column"], entry["swat_name"]),
+                                 (2, "one", "onec"))
+
+    def test_targets_say_who_knows_them_and_what_the_index_calls_them(self):
+        _, [entry] = self.links(self.columns(ref("t1.dat", "r.f90:1", "nm"),
+                                             ref("t2.dat", "r.f90:2", "nm")), [("one", "t1_dat")])
+        self.assertEqual(
+            [(t["file"], t["table"], t["column"], t["swat_column"], t["editor"],
+              t["fortran"]["evidence"]) for t in entry["targets"]],
+            [("t1.dat", "t1_dat", "name", "nm", True, ["r.f90:1"]),
+             ("t2.dat", "t2_dat", "name", "nm", False, ["r.f90:2"])])
+
+    def test_the_editor_links_are_left_alone(self):
+        fks = [("one", "t1_dat")]
+        with_refs, _ = self.links(self.columns(ref("t2.dat", "r.f90:2", "nm")), fks)
+        without, _ = self.links(self.columns(), fks)
+        for key in ("columns", "foreign_keys", "primary_keys"):
+            self.assertEqual(with_refs["tables"]["a.dat"][key], without["tables"]["a.dat"][key])
+
+    def test_a_link_on_no_column_read_is_kept_as_unplaced(self):
+        _, [entry] = self.links(self.columns(), [("old_name", "t1_dat")])
+        self.assertEqual((entry["status"], entry["column"], entry["position"]),
+                         ("unplaced", "old_name", None))
+
+    def test_an_unread_column_keeps_its_link(self):
+        _, [entry] = self.links(self.columns(), [("two", "t1_dat")])
+        self.assertEqual((entry["status"], entry["position"]), ("not_read", 3))
+
+    def test_a_target_whose_place_on_the_line_is_unknown_has_no_column(self):
+        _, [entry] = self.links(self.columns(ref("t1.dat", "r.f90:1", "nm", role="line")))
+        self.assertIsNone(entry["targets"][0]["column"])
+
+    def test_a_missing_target_file_has_no_table(self):
+        _, [entry] = self.links(self.columns(ref("nowhere.dat", "r.f90:1")))
+        self.assertIsNone(entry["targets"][0]["table"])
+
+    def test_an_alternative_record_with_the_same_links_adds_only_its_line(self):
+        columns = self.columns(ref("t1.dat", "r.f90:1", "nm"))
+        alt = {"role": "alternative", "procedure": "reader", "at": "reader.f90:18", "loops": ["i"],
+               "complete": True, "unresolved": [], "columns": columns}
+        _, [entry] = self.links(columns, [("one", "t1_dat")], extra_records=[alt])
+        self.assertEqual((entry["status"], entry["also_read_at"]), ("match", ["reader.f90:18"]))
+
+    def test_a_position_after_a_repeating_group_is_marked(self):
+        columns = [col("many", "a%many", repeat="n"), *self.columns(ref("t1.dat", "r.f90:1"))]
+        _, [entry] = self.links(columns)
+        self.assertTrue(entry["position_varies"])
+
+    def test_file_name_columns_are_marked(self):
+        metadata = {"file_pointer_columns": {"a.dat": {
+            "description": "x", "one": {"file_pattern": "*.pcp"}, "two": "Pointer to rows"}}}
+        columns = [*self.columns(ref("t1.dat", "r.f90:1")),
+                   linked(col("twoc", "a%twoc", "character"), ref("t2.dat", "r.f90:2"))]
+        _, entries = self.links(columns, metadata=metadata)
+        self.assertEqual([e.get("file_pointer", False) for e in entries], [True, False])
+
+
+class TestShippedInputLinks(unittest.TestCase):
+    """The shipped layouts (SWAT+ 62.0.0) against the shipped editor schema."""
+
+    @classmethod
+    def setUpClass(cls):
+        folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "resources", "schema")
+
+        def load(name):
+            with open(os.path.join(folder, name), encoding="utf-8") as handle:
+                return json.load(handle)
+        cls.shipped = load("swatplus-generated-schema.json")
+        cls.layouts = load("swatplus-layouts.json")
+        cls.rebuilt, _ = g.build_schema(
+            cls.layouts, load("swatplus-editor-schema.json"),
+            load("txtinout-metadata.json"), [], load("swatplus-learned-names.json"))
+        cls.files = cls.shipped["input_links"]["files"]
+
+    def entry(self, file_name, position, record="main"):
+        return next(e for e in self.files[file_name]
+                    if e["position"] == position and e["record"] == record)
+
+    def test_shipped_schema_and_review_use_the_release_layouts(self):
+        provenance = self.layouts["provenance"]
+        generated = self.shipped["generated_from"]
+        reviewed = self.shipped["input_links"]["conditions_reviewed_in"]
+        self.assertEqual(self.layouts["layout_format"], "3")
+        self.assertEqual(generated["layout_format"], self.layouts["layout_format"])
+        self.assertEqual(generated["parser_commit"], provenance["parser_commit"])
+        for key in ("commit", "fingerprint"):
+            self.assertEqual(generated["swatplus"][key], provenance["source_" + key])
+            self.assertEqual(reviewed[key], provenance["source_" + key])
+
+    def test_the_shipped_section_is_what_the_generator_writes(self):
+        self.assertEqual(self.rebuilt["input_links"]["summary"],
+                         self.shipped["input_links"]["summary"])
+
+    def applies(self, file_name, position):
+        return {t["file"]: t["fortran"].get("applies") for t in self.entry(file_name, position)["targets"]
+                if t["fortran"]}
+
+    def test_the_shipped_files_match_the_generator_link_by_link(self):
+        # Column names depend on header lines the test does not have.
+        def conditions(section):
+            return [(f, e["position"], t["file"], t["fortran"].get("applies"))
+                    for f, entries in section["files"].items() for e in entries
+                    for t in e["targets"] if t["fortran"]]
+        self.assertEqual(conditions(self.rebuilt["input_links"]), conditions(self.shipped["input_links"]))
+
+    def test_the_release_table_depends_on_the_prefix(self):
+        found = self.applies("reservoir.res", 5)
+        self.assertEqual((found["res_conds.dat"]["when"], found["res_conds.dat"]["prefix"]), ("prefix", "ctbl_"))
+        self.assertEqual((found["res_rel.dtl"]["when"], found["res_rel.dtl"]["prefix"]), ("not_prefix", "ctbl_"))
+
+    def test_a_comparison_that_may_not_run_has_no_condition(self):
+        # Nested in another lookup, behind a constituent count, and a bisection.
+        self.assertEqual(self.applies("soil_plant.ini", 3), {"nutrients.sol": None})
+        self.assertEqual(self.applies("delratio.del", 3), {"dr_pest.del": None})
+        self.assertEqual(self.applies("hru.con", 9), {"weather-sta.cli": None})
+
+    def test_landuse_names_are_looked_up_for_every_row(self):
+        self.assertEqual(self.applies("landuse.lum", 6),
+                         {"cons_practice.lum": {"when": "every_row", "takes": "first"}})
+
+    def test_every_reviewed_site_is_one_the_layouts_cite(self):
+        cited = {at for entries in self.files.values() for e in entries for t in e["targets"]
+                 if t["fortran"] for at in t["fortran"]["evidence"]}
+        self.assertEqual(set(g._REVIEWED_COMPARISONS) - cited, set())
+
+    def test_an_edited_tree_at_the_same_commit_gets_no_conditions(self):
+        tree = self.shipped["input_links"]["conditions_reviewed_in"]
+        known = {"source_commit": tree["commit"], "source_fingerprint": tree["fingerprint"]}
+        self.assertEqual(g.reviewed_tree(known), tree)
+        self.assertIsNone(g.reviewed_tree({**known, "source_fingerprint": "edited"}))
+        self.assertIsNone(g.reviewed_tree({**known, "source_commit": "other"}))
+        self.assertIsNone(g.reviewed_tree({}))
+
+    def test_hydc_has_both_targets_with_citations(self):
+        entry = self.entry("channel-lte.cha", 4)
+        self.assertEqual((entry["column"], entry["swat_name"], entry["status"]),
+                         ("cha_hyd", "hydc", "more_in_fortran"))
+        self.assertEqual(
+            [(t["file"], t["editor"], t["fortran"]["evidence"]) for t in entry["targets"]],
+            [("hyd-sed-lte.cha", True, ["sd_channel_read.f90:274"]),
+             ("sed_nut.cha", False, ["sd_channel_read.f90:282"])])
+        self.assertEqual(self.shipped["generated_from"]["swatplus"]["commit"],
+                         "de210d64db4f1d75e110bd6af33ea9c333d27b8a")
+
+    def test_sedc_has_no_comparison_and_nutc_matches(self):
+        sedc, nutc = self.entry("channel-lte.cha", 5), self.entry("channel-lte.cha", 6)
+        self.assertEqual((sedc["column"], sedc["swat_name"], sedc["status"]),
+                         ("cha_sed", "sedc", "editor_only"))
+        self.assertEqual((nutc["column"], nutc["swat_name"], nutc["status"]),
+                         ("cha_nut", "nutc", "match"))
+
+    def test_landuse_and_initial_aqu(self):
+        statuses = {e["position"]: e["status"] for e in self.files["landuse.lum"]}
+        self.assertEqual(statuses, {**{n: "match" for n in range(3, 15)}, 8: "editor_only"})
+        aqu = [e["status"] for e in self.files["initial.aqu"] if e["position"]]
+        self.assertEqual(aqu, ["editor_only"] * 5)
+
+    def test_schedule_lines_are_left_to_their_own_rules(self):
+        schedule = self.files["management.sch"]
+        self.assertEqual({e["status"] for e in schedule}, {"special"})
+        self.assertEqual([e["column"] for e in schedule], ["auto_op_dtl", "op_data1", "op_data2"])
+
+
 if __name__ == "__main__":
     unittest.main()

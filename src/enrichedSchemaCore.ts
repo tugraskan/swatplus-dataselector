@@ -277,3 +277,16 @@ export function outputColumnDocTooltip(doc: OutputColumnDoc | undefined): string
     }
     return parts.join('\n');
 }
+
+/**
+ * What a schema does not carry, in words. Lookups say this rather than answer
+ * from another schema, whose columns and SWAT+ revision may not be these.
+ */
+export function describeSchemaGaps(schema: unknown): string | undefined {
+    const data = schema as (EnrichedSchemaFile & { input_links?: { files?: object } }) | null | undefined;
+    const missing = [
+        ...(new EnrichedSchemaIndex(data).isAvailable() ? [] : ['column documentation']),
+        ...(data?.input_links?.files ? [] : ['Fortran comparisons']),
+    ];
+    return missing.length > 0 ? `The schema in use has no ${missing.join(' and no ')}.` : undefined;
+}

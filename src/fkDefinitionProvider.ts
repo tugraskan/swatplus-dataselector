@@ -11,6 +11,9 @@ import * as fs from 'fs';
 import { SwatIndexer } from './indexer';
 import { pathStartsWith } from './pathUtils';
 import { managementSchOpTarget } from './managementSchOps';
+import { getSharedEnrichedSchema } from './enrichedSchema';
+import { SwatIndexerDatasetModel } from './datasetEngine';
+import { comparedRows, nearRows } from './inputLinksCore';
 
 // file.cio format: classification_name  file1  file2  file3  ...
 // Column 0 is classification name, columns 1+ are filenames
@@ -361,9 +364,36 @@ export class SwatFKDefinitionProvider implements vscode.DefinitionProvider {
             col => col.name === columnName && col.is_foreign_key
         );
 
+        // Rows the Fortran compares this value with that the Editor link misses.
+        const link = getSharedEnrichedSchema()?.linksIndex.forHeader(fileName, columnName);
+        const compared = link && position.line >= table.data_starts_after
+            ? comparedRows(new SwatIndexerDatasetModel(this.indexer), link, fkValue)
+            : [];
+        const toLocations = (rows: typeof compared) => rows.map(row => new vscode.Location(
+            vscode.Uri.file(row.file), new vscode.Position(row.line - 1, 0)));
+        const comparedLocations = toLocations(compared);
+        // Offered only when nothing else is: SWAT+ does not match these.
+        const nearLocations = () => {
+            const near = link && position.line >= table.data_starts_after
+                ? nearRows(new SwatIndexerDatasetModel(this.indexer), link, fkValue) : [];
+            if (near.length > 0) {
+                this.outputChannel.appendLine('[FK Definition] No exact match. Near matches, in another '
+                    + `letter case: ${near.map(row => `${row.file}:${row.line}`).join(', ')}`);
+            }
+            return near.length > 0 ? toLocations(near) : undefined;
+        };
+        if (compared.length > 0) {
+            this.outputChannel.appendLine(`[FK Definition] Same name in a file the Fortran compares with: ${
+                compared.map(row => `${row.file}:${row.line}`).join(', ')}`);
+        }
+
+        if ((!fkColumn || !fkColumn.fk_target) && comparedLocations.length > 0) {
+            return comparedLocations;
+        }
+
         if (!fkColumn || !fkColumn.fk_target) {
             this.outputChannel.appendLine(`[FK Definition] Not a FK column: ${columnName}`);
-            return undefined;
+            return nearLocations();
         }
         
         this.outputChannel.appendLine(`[FK Definition] FK column found: ${columnName} -> ${fkColumn.fk_target.table}`);
@@ -373,6 +403,15 @@ export class SwatFKDefinitionProvider implements vscode.DefinitionProvider {
             fkColumn.fk_target.table,
             fkValue
         );
+
+        if (!targetRow && comparedLocations.length > 0) {
+            return comparedLocations;
+        }
+
+        const near = targetRow ? undefined : nearLocations();
+        if (near) {
+            return near;
+        }
 
         if (!targetRow) {
             this.outputChannel.appendLine(`[FK Definition] Target row not found: table=${fkColumn.fk_target.table}, value=${fkValue}`);
@@ -386,7 +425,11 @@ export class SwatFKDefinitionProvider implements vscode.DefinitionProvider {
         // Create location pointing to target row
         const targetUri = vscode.Uri.file(targetRow.file);
         const targetPosition = new vscode.Position(targetRow.lineNumber - 1, 0);
-        
-        return new vscode.Location(targetUri, targetPosition);
+        const editorLocation = new vscode.Location(targetUri, targetPosition);
+
+        // The Editor's target stays first; one target still jumps straight there.
+        return comparedLocations.length > 0
+            ? [editorLocation, ...comparedLocations]
+            : editorLocation;
     }
 }

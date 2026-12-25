@@ -2,14 +2,18 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { CURRENT_INDEX_CACHE_VERSION } from '../indexCacheUtils';
+import { CURRENT_INDEX_CACHE_VERSION, schemaFingerprint } from '../indexCacheUtils';
 import { resolveMcpServerDatasetArgs, resolveMcpServerDefinitionVersion } from '../mcpServerDefinition';
 
 suite('MCP Server Definition', () => {
     let tmpDir: string;
+    let schemaPath: string;
+    const schema = { tables: { 'a.b': { columns: [{ name: 'x' }] } } };
 
     setup(() => {
         tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'swatplus-mcp-test-'));
+        schemaPath = path.join(tmpDir, 'schema.json');
+        fs.writeFileSync(schemaPath, JSON.stringify(schema));
     });
 
     teardown(() => {
@@ -18,17 +22,19 @@ suite('MCP Server Definition', () => {
 
     suite('resolveMcpServerDatasetArgs', () => {
         test('no dataset selected -> no arguments (docs-only mode)', () => {
-            assert.deepStrictEqual(resolveMcpServerDatasetArgs(undefined), []);
+            assert.deepStrictEqual(resolveMcpServerDatasetArgs(undefined, schemaPath), []);
         });
 
         test('dataset with no index cache -> --dataset', () => {
-            assert.deepStrictEqual(resolveMcpServerDatasetArgs(tmpDir), ['--dataset', tmpDir]);
+            assert.deepStrictEqual(resolveMcpServerDatasetArgs(tmpDir, schemaPath), ['--dataset', tmpDir]);
         });
 
         test('dataset with a current, compatible index cache -> --index', () => {
             const indexPath = path.join(tmpDir, 'index.json');
-            fs.writeFileSync(indexPath, JSON.stringify({ version: CURRENT_INDEX_CACHE_VERSION }));
-            assert.deepStrictEqual(resolveMcpServerDatasetArgs(tmpDir), ['--index', indexPath]);
+            fs.writeFileSync(indexPath, JSON.stringify({
+                version: CURRENT_INDEX_CACHE_VERSION, schema: schemaFingerprint(schema),
+            }));
+            assert.deepStrictEqual(resolveMcpServerDatasetArgs(tmpDir, schemaPath), ['--index', indexPath]);
         });
 
         test('dataset with a stale index cache version -> falls back to --dataset', () => {
@@ -36,12 +42,25 @@ suite('MCP Server Definition', () => {
                 path.join(tmpDir, 'index.json'),
                 JSON.stringify({ version: CURRENT_INDEX_CACHE_VERSION - 1 })
             );
-            assert.deepStrictEqual(resolveMcpServerDatasetArgs(tmpDir), ['--dataset', tmpDir]);
+            assert.deepStrictEqual(resolveMcpServerDatasetArgs(tmpDir, schemaPath), ['--dataset', tmpDir]);
+        });
+
+        test('a cache of another schema, or that names none -> --dataset', () => {
+            const cache = (extra: object) => fs.writeFileSync(path.join(tmpDir, 'index.json'),
+                JSON.stringify({ version: CURRENT_INDEX_CACHE_VERSION, ...extra }));
+            for (const extra of [{}, { schema: 'automatic' }, { schema: schemaFingerprint({ tables: {} }) }]) {
+                cache(extra);
+                assert.deepStrictEqual(resolveMcpServerDatasetArgs(tmpDir, schemaPath), ['--dataset', tmpDir]);
+            }
+            cache({ schema: schemaFingerprint(schema) });
+            assert.deepStrictEqual(resolveMcpServerDatasetArgs(tmpDir, undefined), ['--dataset', tmpDir]);
+            assert.deepStrictEqual(
+                resolveMcpServerDatasetArgs(tmpDir, path.join(tmpDir, 'gone.json')), ['--dataset', tmpDir]);
         });
 
         test('dataset with an unparseable index cache -> falls back to --dataset, does not throw', () => {
             fs.writeFileSync(path.join(tmpDir, 'index.json'), '{ not valid json');
-            assert.deepStrictEqual(resolveMcpServerDatasetArgs(tmpDir), ['--dataset', tmpDir]);
+            assert.deepStrictEqual(resolveMcpServerDatasetArgs(tmpDir, schemaPath), ['--dataset', tmpDir]);
         });
     });
 

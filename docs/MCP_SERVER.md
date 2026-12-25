@@ -41,8 +41,10 @@ The arguments the server is spawned with come from whichever dataset is
 currently selected in the SWAT+ sidebar:
 
 - A dataset selected with an existing, version-compatible `index.json`
-  (written by the extension's own indexer) → `--index <dataset>/index.json`.
-- A dataset selected with no cached index yet → `--dataset <dataset>` (the
+  (written by the extension's own indexer) that was built with the schema now
+  in use → `--index <dataset>/index.json`. Schemas are compared by content, so
+  a copy elsewhere counts as the same.
+- A dataset selected with no such index → `--dataset <dataset>` (the
   server builds one; requires `python3` + `pandas` on `PATH`, per Running
   below).
 - No dataset selected → docs-only mode; `lookup_docs` still works.
@@ -68,9 +70,15 @@ client below for those.
 | `lookup_docs` | `file`, `column?` | Documentation for a file or column (works with no dataset) |
 | `list_entities` | `entity`, `limit?` | Ids/names in an entity table, to discover what to describe |
 | `query_rows` | `entity`, `predicates[]`, `match?`, `limit?` | Rows matching column predicates (equals/contains/gt/gte/lt/lte/in/is_empty, AND/OR) |
-| `find_orphans` | `entity`, `limit?` | Rows nothing references (unused/dead data) |
+| `find_orphans` | `entity`, `limit?` | Rows nothing references, by an Editor link or a confirmed Fortran comparison (unused/dead data); notes name the rows with an unconfirmed one |
 | `check_dataset` | `dataset?`, `source?` | Preflight of `file.cio` against the source that reads it: text, plus a structured verdict (see below) |
 | `check_inputs` | `dataset?`, `layouts?`, `source?` | Preflight of every file `file.cio` names against what SWAT+ reads from it, and of what no single line shows: text, plus a structured verdict (see below) |
+
+`describe_entity`, `find_references` and `lookup_docs` end with a **Link evidence**
+section where the schema has one: the Editor's link, the SWAT+ comparison with its source
+line and revision, and whether the dataset has the row, each stated separately. See
+[Input links](SCHEMA_FROM_SOURCE.md#input-links-three-separate-facts), which also says when a
+comparison counts as a reference.
 
 `entity` accepts an entity kind (`hru`, `aquifer`, `channel`, `reservoir`,
 `wetland`, `plant`, `soil`), a file name (`hru-data.hru`), or a table name.
@@ -389,9 +397,9 @@ python3 scripts/pandas_indexer.py \
 
 | Flag | Default | Purpose |
 |---|---|---|
-| `--index <path>` | — | Prebuilt pandas index JSON |
+| `--index <path>` | — | Prebuilt index: `pandas_indexer.py` output, or the extension's `index.json` of the current cache version. An older cache is refused, since it lacks rows with a repeated name |
 | `--dataset <dir>` | — | TxtInOut dir to index (used when `--index` is absent) |
-| `--schema <path>` | shipped `swatplus-schema-enriched.json` | Enriched schema (FK edges + column docs) |
+| `--schema <path>` | shipped `swatplus-generated-schema.json` | The one schema for the index, FK edges, column docs and link evidence, whatever its file name. What it lacks is reported missing, not taken from the shipped schema. With `--index`, pass the schema the index was built with: an extension `index.json` that names another is refused. `pandas_indexer.py` output does not name one, so it is not checked |
 | `--output-schema <path>` | shipped `swatplus-output-schema.json` | Output-column docs |
 | `--metadata <path>` | shipped `txtinout-metadata.json` | Metadata for the indexer (with `--dataset`) |
 | `--scripts <dir>` | bundled `scripts/` | Location of `pandas_indexer.py` (with `--dataset`) |

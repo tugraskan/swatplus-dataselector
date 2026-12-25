@@ -55,7 +55,7 @@ export function createEngineHost(model: DatasetModel, docs: EngineDocs): EngineT
         },
         findReferences(entity, id) {
             const table = resolve(entity);
-            return table ? findReferences(model, table, id) : unresolvedHint(entity);
+            return table ? findReferences(model, table, id, docs) : unresolvedHint(entity);
         },
         lookupDocs(file, column) {
             return lookupDocs(docs, file, column);
@@ -85,7 +85,7 @@ export function createEngineHost(model: DatasetModel, docs: EngineDocs): EngineT
                 return unresolvedHint(entity);
             }
             const file = model.getFileName(table) ?? table;
-            return renderQueryResult(findOrphans(model, table, { limit }), file, 'unreferenced (orphan) rows');
+            return renderQueryResult(findOrphans(model, table, { limit, links: docs.links }), file, 'unreferenced (orphan) rows');
         },
     };
 }

@@ -23,11 +23,14 @@ import {
     ColumnDoc,
     FileDoc,
     renderColumnDocLines,
+    describeSchemaGaps,
     OutputSchemaIndex,
     OutputSchemaFile,
     OutputFileDoc,
     OutputColumnDoc,
 } from './enrichedSchemaCore';
+
+import { InputLinksIndex, InputLinksFile } from './inputLinksCore';
 
 export {
     ColumnDoc, FileDoc, OutputFileDoc, OutputColumnDoc,
@@ -40,10 +43,15 @@ const OUTPUT_FILENAME = 'swatplus-output-schema.json';
 export class EnrichedSchemaProvider {
     private index: EnrichedSchemaIndex;
     private outputIndex: OutputSchemaIndex;
+    private links: InputLinksIndex;
+    private schemaGaps: string | undefined;
 
     constructor(private context: vscode.ExtensionContext) {
-        this.index = new EnrichedSchemaIndex(
-            this.loadData(INPUT_DOCS_FILENAME, 'input-file docs'));
+        const inputSchema = this.loadData<EnrichedSchemaFile & InputLinksFile>(
+            INPUT_DOCS_FILENAME, 'input-file docs');
+        this.index = new EnrichedSchemaIndex(inputSchema);
+        this.links = new InputLinksIndex(inputSchema);
+        this.schemaGaps = describeSchemaGaps(inputSchema);
         this.outputIndex = new OutputSchemaIndex(
             this.loadData(OUTPUT_FILENAME, 'output schema'));
     }
@@ -80,13 +88,26 @@ export class EnrichedSchemaProvider {
         }
     }
 
-    /** Take input-file docs from a schema just built for this workspace. */
+    /**
+     * Take input-file docs and links from the schema the indexer uses: built for
+     * this workspace, or picked by the user. One without docs, or one that cannot
+     * be read, leaves none; the previous schema's may be for another revision.
+     */
     public useInputSchema(schemaPath: string): void {
+        let inputSchema: (EnrichedSchemaFile & InputLinksFile) | null = null;
         try {
-            this.index = new EnrichedSchemaIndex(JSON.parse(fs.readFileSync(schemaPath, 'utf-8')));
+            inputSchema = JSON.parse(fs.readFileSync(schemaPath, 'utf-8'));
         } catch (error) {
             console.log(`Failed to load input-file docs from ${schemaPath}: ${error}`);
         }
+        this.index = new EnrichedSchemaIndex(inputSchema);
+        this.links = new InputLinksIndex(inputSchema);
+        this.schemaGaps = describeSchemaGaps(inputSchema);
+    }
+
+    /** What the schema in use does not carry; undefined when it has everything. */
+    public get gaps(): string | undefined {
+        return this.schemaGaps;
     }
 
     public isAvailable(): boolean {
@@ -94,7 +115,7 @@ export class EnrichedSchemaProvider {
     }
 
     public getSwatplusVersion(): string | undefined {
-        return this.index.getSwatplusVersion() ?? this.outputIndex.getSwatplusVersion();
+        return this.index.getSwatplusVersion();
     }
 
     public getFileDoc(fileName: string): FileDoc | undefined {
@@ -118,6 +139,11 @@ export class EnrichedSchemaProvider {
     /** The underlying vscode-free input-schema index (for the dataset engine). */
     public get inputIndex(): EnrichedSchemaIndex {
         return this.index;
+    }
+
+    /** Editor links and Fortran comparisons, side by side, from the same schema. */
+    public get linksIndex(): InputLinksIndex {
+        return this.links;
     }
 
     /** The underlying vscode-free output-schema index (for the dataset engine). */

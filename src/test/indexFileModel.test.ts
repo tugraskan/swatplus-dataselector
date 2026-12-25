@@ -56,6 +56,30 @@ suite('Index-file dataset model', () => {
         assert.ok(out.includes('`hru-data.hru`:3 — soil of row `1`'));
     });
 
+    test('a decision table the file map leaves out is found by its file name', () => {
+        const rows = (file: string, table: string, name: string) => [{
+            file, tableName: table, lineNumber: 5, pkValue: name, values: { name } }];
+        const model = new IndexFileDatasetModel({
+            fkReferences: [],
+            fileTableMap: { 'd_table.dtl': 'd_table_dtl' },
+            tables: {
+                res_rel_dtl: rows('C:\\data\\res_rel.dtl', 'res_rel_dtl', 'weir'),
+                my_rules_dtl: rows('/data/My-Rules.dtl', 'my_rules_dtl', 'rule1'),
+                d_table_dtl: rows('/data/d_table.dtl', 'd_table_dtl', 'x'),
+                odd: rows('/data/odd.txt', 'odd', 'y'),
+            },
+        }, SCHEMA);
+        for (const kind of ['res_rel.dtl', 'RES_REL.DTL', 'res_rel_dtl']) {
+            assert.strictEqual(model.resolveEntityTable(kind), 'res_rel_dtl');
+        }
+        assert.strictEqual(model.getFileName('res_rel_dtl'), 'res_rel.dtl');
+        assert.strictEqual(model.resolveEntityTable('My-Rules.dtl'), 'my_rules_dtl');
+        assert.strictEqual(model.getTableForFile('d_table.dtl'), 'd_table_dtl');
+        // Only decision tables: any other file must be in the map.
+        assert.strictEqual(model.resolveEntityTable('odd.txt'), undefined);
+        assert.strictEqual(model.resolveEntityTable('none.dtl'), undefined);
+    });
+
     test('loads the real Ames index when present (integration)', () => {
         // Optional: only runs if a prebuilt Ames index is available.
         const indexPath = process.env.SWAT_AMES_INDEX;

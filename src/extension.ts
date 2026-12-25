@@ -29,7 +29,7 @@ import { setupWorkspace, SetupStepResult } from './workspaceSetup';
 import { generateOutputNotebooks } from './outputNotebookGenerator';
 import { isSelfWrittenFile } from './indexStalenessUtils';
 import { installInstructionPointers } from './instructionPointer';
-import { resolveMcpServerDatasetArgs, resolveMcpServerDefinitionVersion } from './mcpServerDefinition';
+import { resolveMcpServerDatasetArgs, resolveMcpServerSchemaArgs, resolveMcpServerDefinitionVersion } from './mcpServerDefinition';
 
 /**
  * Registers this extension's standalone MCP server (`dist/mcp-server.js`) with
@@ -51,6 +51,7 @@ import { resolveMcpServerDatasetArgs, resolveMcpServerDefinitionVersion } from '
 function registerSwatMcpServerProvider(
 	context: vscode.ExtensionContext,
 	swatProvider: SwatDatasetWebviewProvider,
+	indexer: SwatIndexer,
 	changed: vscode.EventEmitter<void>
 ): void {
 	const serverScript = path.join(context.extensionPath, 'dist', 'mcp-server.js');
@@ -60,13 +61,18 @@ function registerSwatMcpServerProvider(
 		onDidChangeMcpServerDefinitions: changed.event,
 		provideMcpServerDefinitions: () => {
 			const datasetPath = swatProvider.getSelectedDataset();
+			const schemaPath = indexer.getSchemaPath();
 			return [
 				new vscode.McpStdioServerDefinition(
 					'SWAT+ Dataset',
 					process.execPath,
-					[serverScript, ...resolveMcpServerDatasetArgs(datasetPath)],
+					[
+						serverScript,
+						...resolveMcpServerDatasetArgs(datasetPath, schemaPath),
+						...resolveMcpServerSchemaArgs(schemaPath),
+					],
 					{},
-					resolveMcpServerDefinitionVersion(extensionVersion, datasetPath)
+					resolveMcpServerDefinitionVersion(extensionVersion, datasetPath, schemaPath)
 				),
 			];
 		},
@@ -92,6 +98,9 @@ export function activate(context: vscode.ExtensionContext) {
 	const indexer = new SwatIndexer(context);
 	const enrichedSchema = new EnrichedSchemaProvider(context);
 	setSharedEnrichedSchema(enrichedSchema);
+	// The indexer loaded its schema first, perhaps one the user picked. From here
+	// on it passes every schema it loads to the shared docs and links itself.
+	enrichedSchema.useInputSchema(indexer.getSchemaPath());
 	const datasetEngine = new SwatDatasetEngine(indexer, enrichedSchema);
 	registerSwatChatParticipant(context, indexer, datasetEngine);
 	const workspaceSetupOutput = vscode.window.createOutputChannel('SWAT+ Workspace Setup');
@@ -105,7 +114,7 @@ export function activate(context: vscode.ExtensionContext) {
 	// Offer the dataset MCP tools automatically for this workspace's chat.
 	const mcpDefinitionsChanged = new vscode.EventEmitter<void>();
 	context.subscriptions.push(mcpDefinitionsChanged);
-	registerSwatMcpServerProvider(context, swatProvider, mcpDefinitionsChanged);
+	registerSwatMcpServerProvider(context, swatProvider, indexer, mcpDefinitionsChanged);
 	const fkDefinitionProvider = new SwatFKDefinitionProvider(indexer);
 	const fkHoverProvider = new SwatFKHoverProvider(indexer, enrichedSchema);
 	const fkDiagnostics = new SwatFKDiagnosticsProvider(indexer, context);
@@ -121,6 +130,8 @@ export function activate(context: vscode.ExtensionContext) {
 	const showDocsVersion = (): void => {
 		const version = enrichedSchema.getSwatplusVersion();
 		if (!enrichedSchema.isAvailable() || !version) {
+			// A picked schema may have no docs; do not keep naming the last one.
+			docsVersionStatus.hide();
 			return;
 		}
 
@@ -162,12 +173,18 @@ export function activate(context: vscode.ExtensionContext) {
 		docsVersionStatus.show();
 	};
 
+	indexer.setSchemaChangeListener(() => {
+		if (indexer.isIndexBuilt()) {
+			showDocsVersion();
+		}
+		mcpDefinitionsChanged.fire();
+	});
+
 	// The schema follows the SWAT+ source in this workspace (see schemaBuilder.ts):
 	// rebuilt before each index build, when the Fortran changes, and on demand.
 	const schemaBuilder = new GeneratedSchemaBuilder(context);
 	context.subscriptions.push(schemaBuilder.onDidBuild(result => {
 		indexer.setGeneratedSchemaPath(result.path);
-		enrichedSchema.useInputSchema(result.path);
 		swatProvider.setGeneratedSchemaInfo(result);
 		showDocsVersion();
 	}));
@@ -216,12 +233,28 @@ export function activate(context: vscode.ExtensionContext) {
 		}
 
 		const success = await indexer.loadIndexFromCache(datasetPath, { notifyIfIncompatible: false });
+		if (swatProvider.getSelectedDataset() !== datasetPath || indexer.isBuildInProgress()) {
+			return; // Another dataset or a build took over while the schema was prepared.
+		}
 		if (success) {
 			showDocsVersion();
 			fkDiagnostics.updateDiagnostics();
 			filePointerDiagnostics.updateDiagnostics();
 			fileFormatDiagnostics.updateDiagnostics();
 			fkDecorations.refresh();
+		} else if (!indexer.isIndexBuilt()) {
+			fkDiagnostics.updateDiagnostics();
+			filePointerDiagnostics.updateDiagnostics();
+			fileFormatDiagnostics.updateDiagnostics();
+			fkDecorations.refresh();
+			void vscode.window.showInformationMessage(
+				'The saved SWAT+ index for this dataset cannot be used by this extension version. '
+				+ 'Build the index again.', 'Build Index'
+			).then(choice => {
+				if (choice === 'Build Index') {
+					void vscode.commands.executeCommand('swat-dataset-selector.buildIndex');
+				}
+			});
 		}
 		await updateSwatContextKeys();
 		swatProvider.refresh();

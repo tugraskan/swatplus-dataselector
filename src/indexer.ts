@@ -14,7 +14,10 @@ import * as os from 'os';
 import { normalizePathForComparison, resolveFileCioPath } from './pathUtils';
 import { getPhysicalColumnsForValidation, isAcceptedBooleanLiteral, resolveValidationLayout, formatColumnContext, isMissingRequiredValue, swatReadLayout, missingSwatValues, describeSwatRead } from './fileFormatUtils';
 import { getSharedEnrichedSchema } from './enrichedSchema';
-import { CURRENT_INDEX_CACHE_VERSION, isIndexCacheCompatible } from './indexCacheUtils';
+import {
+    CURRENT_INDEX_CACHE_VERSION, cachedSchemaFingerprint, isIndexCacheCompatible, schemaFileFingerprint,
+    schemaFingerprint,
+} from './indexCacheUtils';
 import { isFileChangedSince, MAX_TRACKED_STALE_FILES, shouldMarkStale } from './indexStalenessUtils';
 
 // TxtInOut metadata interface
@@ -214,6 +217,8 @@ export class SwatIndexer {
     // file.cio data indexed by classification
     // Structure: classification -> { files: string[], isDefault: boolean[] }
     private fileCioData: Map<string, { files: string[], isDefault: boolean[] }> = new Map();
+    // table -> lowercased key -> rows a later row of that key replaced in `index`
+    private repeatedRows: Map<string, Map<string, IndexedRow[]>> = new Map();
     private decisionTableIndex: Map<string, IndexedRow> = new Map(); // dtl name (lowercase) -> row
     private readonly indexCacheFileName = 'index.json';
     private schemaPathOverride: string | null = null;
@@ -228,6 +233,11 @@ export class SwatIndexer {
     private readonly outputChannel: vscode.OutputChannel;
     private indexStale = false;
     private staleFiles: Set<string> = new Set();
+    // schemaFingerprint() of the schema the index was built with, null when not known
+    private indexSchema: string | null = null;
+    private currentSchema: string | null = null; // the same of the schema loaded now
+    private cacheLoads = 0; // tells a cache load that waited whether it is still the latest
+    private schemaChangeListener?: () => void;
     private indexBuildInProgress = false;
 
     constructor(private context: vscode.ExtensionContext) {
@@ -261,6 +271,7 @@ export class SwatIndexer {
 
             const schemaContent = fs.readFileSync(schemaPath, 'utf-8');
             this.schema = JSON.parse(schemaContent);
+            this.currentSchema = schemaFingerprint(this.schema);
 
             this.tableToFileMap.clear();
             this.fileToTableMap.clear();
@@ -279,6 +290,9 @@ export class SwatIndexer {
             // Switching schema clears the maps above; keep the metadata's
             // additions, which the constructor applied only once.
             this.applyMetadataTableMap();
+            // Docs and link evidence always come from the schema indexed with.
+            getSharedEnrichedSchema()?.useInputSchema(schemaPath);
+            this.schemaChangeListener?.();
         } catch (error) {
             vscode.window.showErrorMessage(`Failed to load SWAT+ schema: ${error}`);
         }
@@ -312,6 +326,11 @@ export class SwatIndexer {
     /** The schema the user picked, uploaded or saved, if any. */
     public getSchemaOverride(): string | null {
         return this.schemaPathOverride;
+    }
+
+    /** Called after a schema is loaded, once docs and links follow it. */
+    public setSchemaChangeListener(listener: () => void): void {
+        this.schemaChangeListener = listener;
     }
 
     /** Called before every index build to rebuild the schema from source. */
@@ -798,6 +817,7 @@ export class SwatIndexer {
             outputPath
         ];
 
+        const schemaBefore = schemaFileFingerprint(schemaPath);
         console.log(`[Indexer] Attempting pandas-backed indexing via candidates: ${candidates.join(', ')}`);
 
         let lastError: string | undefined;
@@ -856,6 +876,7 @@ export class SwatIndexer {
             this.index.clear();
             this.fkReferences = [];
             this.reverseIndex.clear();
+            this.repeatedRows.clear();
             this.decisionTableIndex.clear();
             this.dynamicFileToTableMap.clear();
 
@@ -872,6 +893,7 @@ export class SwatIndexer {
                 const isDecisionTable = tableName.includes('dtl');
                 (rows as IndexedRow[]).forEach((row) => {
                     const pkValueLower = row.pkValueLower ?? row.pkValue.toLowerCase();
+                    this.noteRepeatedRow(tableName, tableIndex.get(pkValueLower));
                     tableIndex.set(pkValueLower, row);
                     if (isDecisionTable) {
                         this.decisionTableIndex.set(pkValueLower, row);
@@ -881,6 +903,10 @@ export class SwatIndexer {
             }
 
             this.fkReferences = (payload.fkReferences || []) as FKReference[];
+            // A source edit can replace the schema file while Python runs. Which one
+            // it read is then not known, and the index counts as out of date.
+            this.indexSchema = schemaBefore !== undefined && schemaFileFingerprint(schemaPath) === schemaBefore
+                ? schemaBefore : null;
 
             return {
                 success: true,
@@ -914,6 +940,7 @@ export class SwatIndexer {
         }
 
         this.indexBuildInProgress = true;
+        this.cacheLoads += 1;
         try {
             if (!this.schema) {
                 vscode.window.showErrorMessage('Schema not loaded');
@@ -928,6 +955,7 @@ export class SwatIndexer {
             this.index.clear();
             this.fkReferences = [];
             this.reverseIndex.clear();
+            this.repeatedRows.clear();
             this.decisionTableIndex.clear();
 
             // Show progress
@@ -942,15 +970,7 @@ export class SwatIndexer {
                 // header lines, so it is rebuilt here unless the user picked one.
                 if (!this.schemaPathOverride && this.schemaPreparer && this.txtInOutPath) {
                     progress.report({ message: 'Building schema from SWAT+ source…' });
-                    try {
-                        const built = await this.schemaPreparer(this.txtInOutPath);
-                        if (built) {
-                            this.generatedSchemaPath = built;
-                            this.loadSchema();
-                        }
-                    } catch (error) {
-                        this.log(`Schema build failed, keeping the current schema: ${error}`);
-                    }
+                    await this.prepareSchema(this.txtInOutPath);
                 }
 
                 // Use pandas-backed indexing (required)
@@ -1011,6 +1031,19 @@ export class SwatIndexer {
         }
     }
 
+    /** Rebuild the automatic schema for a dataset, whose header lines name the columns first. */
+    private async prepareSchema(txtInOutPath: string): Promise<void> {
+        try {
+            const built = await this.schemaPreparer?.(txtInOutPath);
+            if (built) {
+                this.generatedSchemaPath = built;
+                this.loadSchema();
+            }
+        } catch (error) {
+            this.log(`Schema build failed, keeping the current schema: ${error}`);
+        }
+    }
+
     /**
      * Resolve FK references by looking up target rows and build reverse index
      */
@@ -1037,10 +1070,7 @@ export class SwatIndexer {
                 }
             } else {
                 // Standard FK resolution with case-insensitive lookup
-                const targetTableIndex = this.index.get(fkRef.targetTable);
-                if (targetTableIndex) {
-                    targetRow = targetTableIndex.get(fkValueLower);
-                }
+                targetRow = this.findRow(fkRef.targetTable, fkRef.fkValue);
             }
             
             if (targetRow) {
@@ -1118,14 +1148,17 @@ export class SwatIndexer {
         if (this.indexBuildInProgress) {
             return;
         }
+        this.cacheLoads += 1;
         this.index.clear();
         this.fkReferences = [];
         this.reverseIndex.clear();
+        this.repeatedRows.clear();
         this.decisionTableIndex.clear();
         this.dynamicFileToTableMap.clear();
         this.fileCioData.clear();
         this.datasetPath = null;
         this.txtInOutPath = null;
+        this.indexSchema = null;
         this.clearIndexStale();
     }
 
@@ -1149,7 +1182,8 @@ export class SwatIndexer {
     }
 
     /**
-     * Load an index from a cached JSON file on disk.
+     * Load an index from a cached JSON file on disk. One built with another
+     * schema, or that does not say which, loads as out of date.
      */
     public async loadIndexFromCache(
         datasetPath: string,
@@ -1169,6 +1203,7 @@ export class SwatIndexer {
             return false;
         }
 
+        this.cacheLoads += 1;
         if (!this.setDatasetPaths(datasetPath)) {
             return false;
         }
@@ -1185,6 +1220,8 @@ export class SwatIndexer {
             const notifyIfIncompatible = options?.notifyIfIncompatible ?? true;
 
             if (!isIndexCacheCompatible(payload.version)) {
+                // Rows still in memory belong to the dataset active before this one.
+                this.clearActiveIndex();
                 if (notifyIfIncompatible) {
                     vscode.window.showWarningMessage(
                         'Cached index is out of date for this extension version. Rebuild the index to refresh diagnostics.'
@@ -1193,9 +1230,25 @@ export class SwatIndexer {
                 return false;
             }
 
+            // The automatic schema follows the dataset's own header lines, so the
+            // one loaded may still be the last dataset's, or the shipped one while
+            // the first build runs. Build this dataset's before judging the cache.
+            const builtWith = cachedSchemaFingerprint(payload);
+            if (builtWith && builtWith !== this.currentSchema && !this.schemaPathOverride
+                && this.schemaPreparer && this.txtInOutPath) {
+                const txtInOutPath = this.txtInOutPath;
+                this.clearActiveIndex();
+                const load = this.cacheLoads;
+                await this.prepareSchema(txtInOutPath);
+                if (load !== this.cacheLoads || !this.setDatasetPaths(datasetPath)) {
+                    return false;
+                }
+            }
+
             this.index.clear();
             this.fkReferences = [];
             this.reverseIndex.clear();
+            this.repeatedRows.clear();
             this.decisionTableIndex.clear();
             this.dynamicFileToTableMap.clear();
             this.fileCioData.clear();
@@ -1213,6 +1266,7 @@ export class SwatIndexer {
                 const isDecisionTable = tableName.includes('dtl');
                 (rows as IndexedRow[]).forEach((row) => {
                     const pkValueLower = row.pkValueLower ?? row.pkValue.toLowerCase();
+                    this.noteRepeatedRow(tableName, tableIndex.get(pkValueLower));
                     tableIndex.set(pkValueLower, row);
                     if (isDecisionTable) {
                         this.decisionTableIndex.set(pkValueLower, row);
@@ -1244,6 +1298,7 @@ export class SwatIndexer {
                 ? payload.createdAt
                 : fs.statSync(cachePath).mtime.toISOString();
             this.restoreStalenessFromCache(payloadCreatedAt);
+            this.indexSchema = builtWith ?? null;
 
             await this.context.workspaceState.update(`index:${datasetPath}`, {
                 built: true,
@@ -1252,9 +1307,14 @@ export class SwatIndexer {
                 fkCount: this.fkReferences.length
             });
 
-            vscode.window.showInformationMessage(
-                `Index loaded from cache: ${this.index.size} tables, ${this.fkReferences.length} FK references`
-            );
+            const loaded = `Index loaded from cache: ${this.index.size} tables, ${this.fkReferences.length} FK references`;
+            if (this.isSchemaChanged()) {
+                vscode.window.showWarningMessage(builtWith
+                    ? `${loaded}. It was built with another schema than the one in use. Rebuild the index.`
+                    : `${loaded}. It does not say which schema it was built with. Rebuild the index.`);
+            } else {
+                vscode.window.showInformationMessage(loaded);
+            }
             return true;
         } catch (error) {
             const errorMsg = error instanceof Error ? error.message : String(error);
@@ -1321,6 +1381,8 @@ export class SwatIndexer {
         try {
             const cachePayload: any = {
                 version: CURRENT_INDEX_CACHE_VERSION,
+                // Left out when not known, so that a load does not take it as checked.
+                schema: this.indexSchema ?? undefined,
                 createdAt: new Date().toISOString(),
                 tables: {},
                 fkReferences: this.fkReferences,
@@ -1329,10 +1391,10 @@ export class SwatIndexer {
             };
 
             for (const [tableName, tableIndex] of this.index.entries()) {
-                cachePayload.tables[tableName] = [];
-                for (const row of tableIndex.values()) {
-                    cachePayload.tables[tableName].push(row);
-                }
+                // Every row in file order: loading keeps the last of each key
+                // and remembers the rest.
+                cachePayload.tables[tableName] = [...this.getRepeatedRows(tableName), ...tableIndex.values()]
+                    .sort((a, b) => a.lineNumber - b.lineNumber);
             }
 
             fs.writeFileSync(cachePath, JSON.stringify(cachePayload, null, 2), { encoding: 'utf-8' });
@@ -1386,8 +1448,18 @@ export class SwatIndexer {
             }
         }
 
-        const tableIndex = this.index.get(tableName);
-        return tableIndex?.get(pkValue.toLowerCase());
+        return this.findRow(tableName, pkValue);
+    }
+
+    /**
+     * A table's own row by name. Letter case is ignored, but a row written
+     * exactly as asked wins, and the first of several, as SWAT+ has it.
+     */
+    public findRow(tableName: string, pkValue: string): IndexedRow | undefined {
+        const key = pkValue.toLowerCase();
+        const last = this.index.get(tableName)?.get(key);
+        const repeated = this.repeatedRows.get(tableName)?.get(key);
+        return repeated?.find(row => row.pkValue === pkValue) ?? last;
     }
 
     /**
@@ -1396,7 +1468,18 @@ export class SwatIndexer {
      */
     public resolveDecisionTable(dtlName: string): IndexedRow | undefined {
         const lowerDtlName = dtlName.toLowerCase();
-        return this.decisionTableIndex.get(lowerDtlName);
+        const row = this.decisionTableIndex.get(lowerDtlName);
+        if (!row || row.pkValue === dtlName) {
+            return row;
+        }
+        // The last one read differs in letter case; prefer one that does not.
+        for (const tableName of this.index.keys()) {
+            const exact = tableName.includes('dtl') ? this.findRow(tableName, dtlName) : undefined;
+            if (exact?.pkValue === dtlName) {
+                return exact;
+            }
+        }
+        return row;
     }
 
     /**
@@ -1458,12 +1541,17 @@ export class SwatIndexer {
      * navigation and diagnostics may no longer match what is in the editor.
      */
     public isIndexStale(): boolean {
-        return this.indexStale && this.isIndexBuilt();
+        return (this.indexStale || this.isSchemaChanged()) && this.isIndexBuilt();
     }
 
     /** Names of the files that changed since the index was built (capped for display). */
     public getStaleFiles(): string[] {
-        return Array.from(this.staleFiles);
+        return this.isSchemaChanged() ? ['the schema', ...this.staleFiles] : Array.from(this.staleFiles);
+    }
+
+    /** The rows are not known to be read with the schema now in use. */
+    private isSchemaChanged(): boolean {
+        return this.isIndexBuilt() && (this.indexSchema === null || this.indexSchema !== this.currentSchema);
     }
 
     /**
@@ -1581,6 +1669,20 @@ export class SwatIndexer {
      */
     public getIndexData(): Map<string, Map<string, IndexedRow>> {
         return new Map(this.index);
+    }
+
+    /** Rows whose key a later row of the same table repeats; `getIndexData` holds only the last. */
+    public getRepeatedRows(tableName: string): IndexedRow[] {
+        return [...(this.repeatedRows.get(tableName)?.values() ?? [])].flat();
+    }
+
+    private noteRepeatedRow(tableName: string, replaced: IndexedRow | undefined): void {
+        if (replaced) {
+            const rows = this.repeatedRows.get(tableName) ?? new Map<string, IndexedRow[]>();
+            const key = replaced.pkValue.toLowerCase();
+            rows.set(key, [...(rows.get(key) ?? []), replaced]);
+            this.repeatedRows.set(tableName, rows);
+        }
     }
 
     /**

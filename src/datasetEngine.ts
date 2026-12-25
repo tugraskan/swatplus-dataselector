@@ -22,6 +22,7 @@ import {
     scanIncomingReferences,
     mergeIncomingReferences,
     ENTITY_FILE_ALIASES,
+    decisionTableFile,
 } from './datasetEngineCore';
 import {
     Predicate,
@@ -49,7 +50,8 @@ export class SwatIndexerDatasetModel implements DatasetModel {
     }
 
     getRow(table: string, pk: string): EngineRow | undefined {
-        const row = this.indexer.resolveFKTarget(table, pk);
+        // The table's own row first: a decision table resolves across every *.dtl.
+        const row = this.indexer.findRow(table, pk) ?? this.indexer.resolveFKTarget(table, pk);
         return row ? this.toEngineRow(row) : undefined;
     }
 
@@ -59,6 +61,10 @@ export class SwatIndexerDatasetModel implements DatasetModel {
             return [];
         }
         return [...tableIndex.values()].map(row => this.toEngineRow(row));
+    }
+
+    getRepeatedRows(table: string): EngineRow[] {
+        return this.indexer.getRepeatedRows(table).map(row => this.toEngineRow(row));
     }
 
     getForeignKeys(table: string): FkEdge[] {
@@ -93,6 +99,7 @@ export class SwatIndexerDatasetModel implements DatasetModel {
             fromPk: '',
             fromFile: ref.sourceFile,
             fromLine: ref.sourceLine,
+            value: ref.fkValue.trim(),
         }));
         return mergeIncomingReferences(indexed, scanIncomingReferences(this, table, pk));
     }
@@ -102,11 +109,16 @@ export class SwatIndexerDatasetModel implements DatasetModel {
     }
 
     getFileName(table: string): string | undefined {
-        return this.indexer.getFileNameForTable(table);
+        return this.indexer.getFileNameForTable(table) ?? this.decisionFile(table);
+    }
+
+    private decisionFile(table: string): string | undefined {
+        return decisionTableFile(this.indexer.getIndexData().get(table)?.values().next().value);
     }
 
     getTableForFile(file: string): string | undefined {
-        return this.indexer.getTableNameFromFile(file);
+        return this.indexer.getTableNameFromFile(file)
+            ?? this.getTableNames().find(table => this.decisionFile(table) === file.toLowerCase());
     }
 
     resolveEntityTable(kind: string): string | undefined {
@@ -124,7 +136,7 @@ export class SwatIndexerDatasetModel implements DatasetModel {
             }
         }
         // Treat the kind as a file name (e.g. "aquifer.aqu").
-        return this.indexer.getTableNameFromFile(key);
+        return this.getTableForFile(key);
     }
 }
 
@@ -139,9 +151,12 @@ export class SwatDatasetEngine {
 
     constructor(indexer: SwatIndexer, enriched: EnrichedSchemaProvider) {
         this.model = new SwatIndexerDatasetModel(indexer);
+        // Read at call time: a schema built for this workspace replaces them.
         this.docs = {
-            input: enriched.inputIndex,
-            output: enriched.outputIndexRef,
+            get input() { return enriched.inputIndex; },
+            get output() { return enriched.outputIndexRef; },
+            get links() { return enriched.linksIndex; },
+            get gaps() { return enriched.gaps; },
         };
     }
 
@@ -155,7 +170,7 @@ export class SwatDatasetEngine {
     }
 
     findReferences(table: string, pk: string): string {
-        return findReferences(this.model, table, pk);
+        return findReferences(this.model, table, pk, this.docs);
     }
 
     lookupDocs(file: string, column?: string): string {
@@ -175,7 +190,7 @@ export class SwatDatasetEngine {
     /** Rows in a table that nothing references (unused), rendered as markdown. */
     findOrphans(table: string, limit?: number): string {
         const fileName = this.model.getFileName(table) ?? table;
-        const result = findOrphans(this.model, table, { limit });
+        const result = findOrphans(this.model, table, { limit, links: this.docs.links });
         return renderQueryResult(result, fileName, 'unreferenced (orphan) rows');
     }
 

@@ -25,6 +25,10 @@ Three sources, each used only for what it is right about:
   column name, plus every table the layouts do not cover. Also the fallback
   for names when no header line is available, by exact name only.
 
+The layouts also carry the name comparisons SWAT+ makes (``references``). They
+go in the schema's separate ``input_links`` section, beside the editor's links,
+and never change a table's foreign keys.
+
 Column docs come from Tamandua only. Multi-line files the dataselector already
 parses specially (soils.sol, management.sch, decision tables, ...) keep the
 editor's structure; they only gain docs where a column name matches.
@@ -439,6 +443,302 @@ def annotate_special(table: dict[str, Any], layout: dict[str, Any] | None) -> di
     return kept
 
 
+# ---------------------------------------------------------------------------
+# Input links: the Editor's relationships beside the Fortran's comparisons
+# ---------------------------------------------------------------------------
+
+#: The editor keeps every decision table in one model; SWAT+ opens four files.
+_SHARED_EDITOR_TABLES = {
+    "d_table_dtl": ("lum.dtl", "res_rel.dtl", "scen_lu.dtl", "flo_con.dtl"),
+}
+
+#: What the indexer calls the Fortran columns of files it parses by hand.
+_SPECIAL_COLUMN_NAMES = {
+    ("management.sch", "auto_name"): "auto_op_dtl",
+    ("management.sch", "op_char"): "op_data1",
+    ("management.sch", "op_plant"): "op_data2",
+    ("plant.ini", "cpnm"): "plnt_name",
+    (".dtl", "option"): "act_option",
+    (".dtl", "file_pointer"): "fp",
+}
+
+
+#: The trees whose comparisons were read by hand, by commit: the fingerprints of
+#: Tamandua's snapshot and of a clean checkout. An edited tree has another one.
+_REVIEWED_TREES = {
+    "de210d64db4f1d75e110bd6af33ea9c333d27b8a": (  # SWAT+ 62.0.0
+        "6b6f7a7354fe23997aa7ad049e455d76",
+        "5f9751bd134eb2d5c969f9257fc4a0b9",
+        "c17ed0807c424a841f6acb483016a26e",  # the same files with CRLF line ends
+    ),
+}
+
+_FIRST = {"when": "every_row", "takes": "first"}
+_LAST = {"when": "every_row", "takes": "last"}
+_PER_RESERVOIR = "res_read loops over the reservoirs object.cnt counts, not over the rows"
+
+#: When SWAT+ makes a comparison, and which of several equal names it keeps.
+#: The layouts cite a comparison but not the ``if`` around it, so each site here
+#: was read in the source above. Leave a site out unless every row SWAT+ reads
+#: reaches it: one nested in another lookup, behind a constituent count, driven
+#: by another object, or done by ``search`` (a bisection) is not known to run.
+_REVIEWED_COMPARISONS = {
+    "sd_channel_read.f90:225": _LAST,
+    "sd_channel_read.f90:274": _FIRST,
+    "sd_channel_read.f90:282": _FIRST,
+    "sd_channel_read.f90:289": _FIRST,
+    "res_read.f90:114": {**_FIRST, "note": _PER_RESERVOIR},
+    "res_read.f90:123": {"when": "prefix", "prefix": "ctbl_", "takes": "first",
+                         "note": _PER_RESERVOIR},
+    "res_read.f90:131": {"when": "not_prefix", "prefix": "ctbl_", "takes": "first",
+                         "note": _PER_RESERVOIR},
+    "res_read.f90:140": {**_FIRST, "note": _PER_RESERVOIR},
+    "res_read.f90:152": {**_FIRST, "note": _PER_RESERVOIR},
+    **{f"landuse_read.f90:{line}": _FIRST for line in (63, 72, 81, 90, 99, 108, 117, 126, 135)},
+    "dtbl_flocon_read.f90:81": _FIRST,
+    "dr_read_om.f90:71": _FIRST,
+    "manure_db_read.f90:53": _FIRST,
+    "sat_buff_read.f90:69": _LAST,
+    "cal_cond_read.f90:61": _FIRST,
+    "water_treatment_read.f90:58": _FIRST,
+    "water_use_read.f90:59": _FIRST,
+}
+
+
+def reviewed_tree(provenance: dict[str, Any]) -> dict[str, str] | None:
+    """The reviewed tree these layouts came from; None for any other source."""
+    commit = provenance.get("source_commit") or ""
+    fingerprint = provenance.get("source_fingerprint") or ""
+    if fingerprint and fingerprint in _REVIEWED_TREES.get(commit, ()):
+        return {"commit": commit, "fingerprint": fingerprint}
+    return None
+
+
+def link_status(editor_files: list[str], fortran_files: list[str]) -> str:
+    """How the two sources compare for one column.
+
+    ``editor_only`` means this export holds no comparison for the column. That
+    is missing evidence, never proof that the link is broken.
+    """
+    editor, fortran = set(editor_files), set(fortran_files)
+    if not fortran:
+        return "editor_only"
+    if not editor:
+        return "fortran_only"
+    if editor == fortran:
+        return "match"
+    if editor < fortran:
+        return "more_in_fortran"
+    return "different"
+
+
+def reconcile_links(
+    layouts: dict[str, Any],
+    tables: dict[str, Any],
+    editor_tables: dict[str, Any],
+    metadata: dict[str, Any],
+) -> dict[str, Any]:
+    """Every input link either source knows, side by side, by source file.
+
+    Read-only over ``tables``: navigation keeps using their foreign keys.
+    Targets carry ``editor`` (the relationship exists there) and ``fortran``
+    (the comparisons that show it); whether a dataset's value matches a row is
+    known only at run time and is not recorded here.
+    """
+    files = layouts.get("files", {})
+    reviewed = reviewed_tree(layouts.get("provenance") or {})
+    specials = special_files(metadata)
+    real_names = metadata.get("table_name_to_file_name") or {}
+    pointers = metadata.get("file_pointer_columns") or {}
+    layout_file = {v: layout["file"] for layout in files.values()
+                   for v in file_variants(layout["file"])}
+    file_of_table = {t.get("table_name"): t.get("file_name") for t in editor_tables.values()}
+    file_of_table.update({t.get("table_name"): t.get("file_name") for t in tables.values()})
+    table_of_file = {v: t for t in tables.values() if t.get("file_name")
+                     for v in file_variants(t["file_name"])}
+
+    def editor_target_files(table_name: str) -> list[str]:
+        if table_name in _SHARED_EDITOR_TABLES:
+            return list(_SHARED_EDITOR_TABLES[table_name])
+        name = real_names.get(table_name) or file_of_table.get(table_name)
+        if not name:
+            return [f"?{table_name}"]  # the editor names a table its schema lacks
+        return [next((layout_file[v] for v in file_variants(name) if v in layout_file), name)]
+
+    def index_table(file_name: str) -> str | None:
+        table = next((table_of_file[v] for v in file_variants(file_name)
+                      if v in table_of_file), None)
+        if table:
+            return table.get("table_name")
+        # The indexer reads every *.dtl, naming its table after the file.
+        return derived_table_name(file_name) if file_name.endswith(".dtl") else None
+
+    def target_column(reference: dict[str, Any]) -> str | None:
+        """What the indexer calls the compared column; None when unknown."""
+        file_name = reference["file"]
+        # Only these records lie along the header, so only they map by position.
+        if reference.get("role") not in ("main", "alternative"):
+            return None
+        if is_special(file_name, specials):
+            return "name" if reference.get("position") == 1 else None
+        table = next((table_of_file[v] for v in file_variants(file_name)
+                      if v in table_of_file), None)
+        if not table or table.get("origin") != "tamandua":
+            return None
+        index = reference["position"] - 1
+        read = [c for c in table["columns"] if c.get("read_by_swat", True)]
+        return read[index]["name"] if 0 <= index < len(read) else None
+
+    def comparison(reference: dict[str, Any]) -> dict[str, Any]:
+        evidence = reference.get("evidence", [])
+        found = {"evidence": evidence, "through": reference.get("through", [])}
+        # One site only: several need not run under the same condition.
+        if reviewed and len(evidence) == 1 and evidence[0] in _REVIEWED_COMPARISONS:
+            found["applies"] = dict(_REVIEWED_COMPARISONS[evidence[0]])
+        return found
+
+    def fortran_targets(column: dict[str, Any]) -> list[dict[str, Any]]:
+        return [{
+            "file": ref["file"],
+            "table": index_table(ref["file"]),
+            "column": target_column(ref),
+            "swat_column": ref.get("column"),
+            "position": ref.get("position"),
+            "role": ref.get("role"),
+            "editor": False,
+            "fortran": comparison(ref),
+        } for ref in column.get("references") or []]
+
+    def joined(editor_links: list[str], targets: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Fortran targets, marked where the editor has them, then the rest."""
+        compared = {t["file"] for t in targets}
+        for table_name in editor_links:
+            named = editor_target_files(table_name)
+            hits = [t for t in targets if t["file"] in named]
+            for target in hits:
+                target["editor"] = True
+            if hits:
+                continue
+            shared = table_name in _SHARED_EDITOR_TABLES
+            file_name = file_of_table.get(table_name) if shared else named[0]
+            if file_name in compared:
+                continue
+            compared.add(file_name)
+            targets.append({"file": file_name, "table": table_name, "column": None,
+                            "editor": True, "fortran": None})
+        return targets
+
+    def entry(status: str | None, targets: list[dict[str, Any]], **where: Any) -> dict[str, Any]:
+        status = status or link_status([t["file"] for t in targets if t["editor"]],
+                                       [t["file"] for t in targets if t["fortran"]])
+        return {**where, "status": status, "targets": targets}
+
+    result: dict[str, list[dict[str, Any]]] = {}
+    not_compared = 0
+    laid_out_tables: set[str] = set()
+
+    for key in sorted(files):
+        layout = files[key]
+        file_name = layout["file"]
+        table = next((table_of_file[v] for v in file_variants(file_name)
+                      if v in table_of_file), None)
+        special = is_special(file_name, specials)
+        if table:
+            laid_out_tables.add(table["table_name"])
+        # The editor's links under the names the generated table gives them,
+        # and those naming no column SWAT+ reads (older headers, mostly).
+        kept: dict[str, list[str]] = {}
+        for fk in (table or {}).get("foreign_keys") or []:
+            kept.setdefault(str(fk["column"]).lower(), []).append(fk["references"]["table"])
+        source = next((t for t in editor_tables.values()
+                       if table and t.get("table_name") == table["table_name"]), None)
+        unplaced: dict[str, list[str]] = {}
+        for fk in (source or {}).get("foreign_keys") or []:
+            if str(fk["column"]).lower() not in kept:
+                unplaced.setdefault(str(fk["column"]), []).append(fk["references"]["table"])
+        pointer_config = pointers.get((table or layout).get("file_name") or file_name)
+        # Only the columns holding a file's own name (`*.pcp`); the metadata
+        # also lists plain row links there, as text.
+        pointer_names = ({n.lower() for n, c in pointer_config.items()
+                          if isinstance(c, dict) and c.get("file_pattern")}
+                         if isinstance(pointer_config, dict) else set())
+
+        entries: list[dict[str, Any]] = []
+        by_path: dict[tuple[int, str | None], dict[str, Any]] = {}
+        named_columns = (table or {}).get("columns", [])
+        records = sorted(layout.get("records", []), key=lambda r: r.get("role") != "main")
+        for record in records:
+            is_main = record.get("role") == "main"
+            generated = is_main and (table or {}).get("origin") == "tamandua"
+            varies = False
+            for index, column in enumerate(record.get("columns", [])):
+                varies = varies or bool(column.get("repeat"))
+                targets = fortran_targets(column)
+                if generated:
+                    name = named_columns[index]["name"]
+                elif special:
+                    suffix = ".dtl" if file_name.endswith(".dtl") else file_name
+                    name = _SPECIAL_COLUMN_NAMES.get((suffix, column["name"].lower())) or next(
+                        (c["name"] for c in named_columns
+                         if is_main and c["name"].lower() == column["name"].lower()), None)
+                else:
+                    name = None
+                editor_links = kept.pop(name.lower(), []) if is_main and name else []
+                if not targets and not editor_links:
+                    continue
+                same = by_path.get((index, column.get("path")))
+                if same and not is_main and [t["file"] for t in targets] == [
+                        t["file"] for t in same["targets"] if t["fortran"]]:
+                    same.setdefault("also_read_at", []).append(record["at"])
+                    continue
+                made = entry(
+                    # Which target applies depends on the kind of line, which
+                    # the indexer's own rules for these files decide.
+                    "special" if special and not is_main else None,
+                    joined(editor_links, targets),
+                    position=index + 1, column=name, swat_name=column["name"],
+                    path=column.get("path"), record=record.get("role"), read_at=record["at"])
+                if varies:
+                    made["position_varies"] = True
+                if name and name.lower() in pointer_names:
+                    made["file_pointer"] = True
+                by_path[(index, column.get("path"))] = made
+                entries.append(made)
+
+        # Links on columns the file holds but SWAT+ never reads.
+        for name, table_names in list(kept.items()):
+            index = next((i for i, c in enumerate(named_columns) if c["name"].lower() == name), None)
+            if index is None:
+                continue
+            entries.append(entry("not_read", joined(table_names, []),
+                                 position=index + 1 if table.get("origin") == "tamandua" else None,
+                                 column=named_columns[index]["name"], swat_name=None,
+                                 path=None, record=None, read_at=None))
+        for name, table_names in unplaced.items():
+            entries.append(entry("unplaced", joined(table_names, []), position=None, column=name,
+                                 swat_name=None, path=None, record=None, read_at=None))
+        if entries:
+            result[file_name] = entries
+
+    for table in tables.values():
+        if table.get("table_name") not in laid_out_tables:
+            not_compared += len(table.get("foreign_keys") or [])
+
+    counts: dict[str, int] = {}
+    for entries in result.values():
+        for item in entries:
+            counts[item["status"]] = counts.get(item["status"], 0) + 1
+    return {
+        "links_format": "2",
+        # The tree the ``applies`` conditions were read in. A reader must ignore
+        # them when the schema says it is for another revision.
+        "conditions_reviewed_in": reviewed,
+        "summary": {**dict(sorted(counts.items())),
+                    "editor_links_without_layout": not_compared},
+        "files": dict(sorted(result.items())),
+    }
+
+
 def build_schema(
     layouts: dict[str, Any],
     editor_schema: dict[str, Any],
@@ -539,9 +839,41 @@ def build_schema(
             "columns_named_by_fortran": sum(c.get("name_source") == "fortran" for c in columns),
             "columns_not_read_by_swat": sum(not c.get("read_by_swat", True) for c in columns),
         },
+        "input_links": reconcile_links(layouts, tables, editor_tables, metadata),
         "tables": {key: tables[key] for key in sorted(tables)},
     }
     return schema, report
+
+
+#: Statuses a person should look at, and what each means.
+_REVIEW = (
+    ("more_in_fortran", "SWAT+ also compares the value with files the Editor does not link"),
+    ("different", "the comparisons found name other files than the Editor. A comparison may be "
+                  "missing from this export, so neither side is ruled out"),
+    ("fortran_only", "SWAT+ compares the value; the Editor has no link"),
+    ("editor_only", "no comparison found in this export. Missing evidence, not a broken link"),
+)
+
+
+def render_links(links: dict[str, Any]) -> list[str]:
+    """The report's list of columns where the two sources differ."""
+    lines = ["", "## Input links: Editor and Fortran", ""]
+    lines += [f"- {key.replace('_', ' ')}: **{value}**" for key, value in links["summary"].items()]
+    for status, meaning in _REVIEW:
+        found = [(f, e) for f, entries in links["files"].items() for e in entries
+                 if e["status"] == status]
+        if not found:
+            continue
+        lines += ["", f"### {status.replace('_', ' ')}", "", f"{meaning}.", ""]
+        for file_name, item in found:
+            targets = "; ".join(
+                f"`{t['file']}` ("
+                + ", ".join((["Editor"] if t["editor"] else [])
+                            + (t["fortran"]["evidence"] if t["fortran"] else [])) + ")"
+                for t in item["targets"])
+            lines.append(f"- `{file_name}` column {item['position']} "
+                         f"`{item['column'] or '-'}` / `{item['swat_name']}`: {targets}")
+    return lines
 
 
 def render_report(schema: dict[str, Any], report: dict[str, list[str]]) -> str:
@@ -562,6 +894,7 @@ def render_report(schema: dict[str, Any], report: dict[str, list[str]]) -> str:
         for file_name in sorted(report):
             for note in report[file_name]:
                 lines.append(f"- `{file_name}`: {note}")
+    lines += render_links(schema["input_links"])
     return "\n".join(lines) + "\n"
 
 

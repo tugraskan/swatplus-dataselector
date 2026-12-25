@@ -4,6 +4,45 @@ All notable changes to the "swatplus-vscode-dataset-selector" extension will be 
 
 Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how to structure this file.
 
+## [Unreleased]
+
+### Added
+- Input links show the Editor's relationship, the SWAT+ name comparison and what the
+  dataset holds as three separate facts. In SWAT+ 62.0.0 `cha_hyd` (`hydc`) of
+  `channel-lte.cha` is compared with names in both `hyd-sed-lte.cha` and `sed_nut.cha`;
+  the Editor links only the first. Hover, the table viewer's header tooltips,
+  `describe_entity`, `find_references` and `lookup_docs` now show both, with the column
+  position, both names, the source line and the SWAT+ revision.
+- The FK References panel lists the links to review in the open dataset. A link with no
+  comparison in the export is reported as missing evidence, never as broken.
+- The generated schema has an `input_links` section. Tables and foreign keys are unchanged.
+
+### Changed
+- Go to Definition offers the rows only a Fortran comparison finds after the Editor's
+  target. A value with one target still jumps straight to it.
+- `find_orphans` no longer lists a row SWAT+ is known to pick by a name comparison. A
+  comparison counts only when the name is equal letter for letter, its condition was
+  reviewed for that SWAT+ source and holds for the value (`res_conds.dat` is searched only
+  for names beginning with `ctbl_`), and the row is the one SWAT+ keeps of several with the
+  name. Other matches stay listed, with a note, and `find_references` shows them as hints.
+- Lookups by name still ignore letter case, but prefer the row written exactly as asked and
+  say so when none is.
+- The MCP server uses the schema given with `--schema` for the index, links and docs,
+  whatever the file is called. A schema without docs has none; the shipped schema's are no
+  longer shown in their place. VS Code does the same for a schema picked in the sidebar,
+  and passes it to the MCP server.
+- The saved index is version 3. Version 2 caches lack rows with a repeated name, so the
+  extension asks for a rebuild and `--index` refuses them. Indexes written by
+  `pandas_indexer.py` are unaffected.
+- The saved index records the content of the schema it was built with, the automatic one
+  included. When that differs from the schema in use, or is not recorded, VS Code marks the
+  index out of date and the MCP server is started with `--dataset`. `--index` with a
+  different `--schema` is refused.
+
+### Fixed
+- Decision tables the schema has no table for, such as `res_rel.dtl`, are found by file name
+  as well as by table name (`res_rel_dtl`).
+
 ## [0.8.2] - 2026-11-17
 
 ### Changed

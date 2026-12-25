@@ -11,6 +11,8 @@ import * as fs from 'fs';
 import { SwatIndexer } from './indexer';
 import { pathStartsWith } from './pathUtils';
 import { EnrichedSchemaProvider, appendColumnDoc } from './enrichedSchema';
+import { SwatIndexerDatasetModel } from './datasetEngine';
+import { renderLinkForValue } from './inputLinksCore';
 
 export class SwatFKHoverProvider implements vscode.HoverProvider {
     constructor(
@@ -213,7 +215,10 @@ export class SwatFKHoverProvider implements vscode.HoverProvider {
             // Check if the FK is resolved
             const targetRow = this.indexer.resolveFKTarget(fkColumn.fk_target.table, cellValue);
             if (targetRow) {
-                markdown.appendMarkdown(`✓ Reference found: \`${cellValue}\`\n\n`);
+                markdown.appendMarkdown(`✓ Reference found: \`${targetRow.pkValue}\`\n\n`);
+                if (targetRow.pkValue !== cellValue && targetRow.pkValue.toLowerCase() === cellValue.toLowerCase()) {
+                    markdown.appendMarkdown(`⚠ This line says \`${cellValue}\`. SWAT+ compares names exactly.\n\n`);
+                }
                 markdown.appendMarkdown(`_Click to navigate to ${targetFileName}_`);
             } else {
                 markdown.appendMarkdown(`⚠ Unresolved reference: \`${cellValue}\`\n\n`);
@@ -226,6 +231,16 @@ export class SwatFKHoverProvider implements vscode.HoverProvider {
             markdown.appendMarkdown(`**Column: \`${columnName}\`**\n\n`);
             appendColumnDoc(markdown, columnDoc);
             markdown.appendMarkdown(`Value: \`${cellValue}\``);
+        }
+
+        // Every target either source knows, with what this dataset holds.
+        const links = this.enrichedSchema?.linksIndex;
+        const link = links?.forHeader(fileName, columnName);
+        if (links && link) {
+            const value = position.line >= table.data_starts_after ? cellValue : undefined;
+            const model = new SwatIndexerDatasetModel(this.indexer);
+            markdown.appendMarkdown(
+                `\n\n---\n\n${renderLinkForValue(model, link, value).join('\n')}\n\n${links.citation()}`);
         }
 
         return new vscode.Hover(markdown);

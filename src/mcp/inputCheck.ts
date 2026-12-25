@@ -444,7 +444,7 @@ export function expectationsFromSchema(schema: any): InputExpectations {
 }
 
 /**
- * Layouts from Tamandua's `swatplus-layouts` (layout format 2), built from the
+ * Layouts from Tamandua's `swatplus-layouts` (layout formats 2 and 3), built from the
  * SWAT+ checkout that will read the dataset. Only complete layouts of SWAT+'s
  * own file names are used, as when the shipped schema is generated.
  */

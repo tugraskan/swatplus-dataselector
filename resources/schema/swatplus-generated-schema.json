@@ -7,11 +7,11 @@
   "extraction_method": "tamandua_layouts"
  },
  "generated_from": {
-  "layout_format": "2",
+  "layout_format": "3",
   "swatplus": {
    "commit": "de210d64db4f1d75e110bd6af33ea9c333d27b8a",
    "describe": "62.0.0",
-   "fingerprint": "6b6f7a7354fe23997aa7ad049e455d76"
+   "fingerprint": "5f9751bd134eb2d5c969f9257fc4a0b9"
   },
   "parser_commit": "110c2a24fd584b181e15cec8e3eeb9233c0945ad",
   "editor_schema": {
@@ -37,6 +37,5048 @@
   "columns_named_by_editor": 74,
   "columns_named_by_fortran": 729,
   "columns_not_read_by_swat": 27
+ },
+ "input_links": {
+  "links_format": "2",
+  "conditions_reviewed_in": {
+   "commit": "de210d64db4f1d75e110bd6af33ea9c333d27b8a",
+   "fingerprint": "5f9751bd134eb2d5c969f9257fc4a0b9"
+  },
+  "summary": {
+   "different": 1,
+   "editor_only": 15,
+   "fortran_only": 62,
+   "match": 58,
+   "more_in_fortran": 2,
+   "not_read": 1,
+   "special": 8,
+   "unplaced": 29,
+   "editor_links_without_layout": 81
+  },
+  "files": {
+   "aquifer.aqu": [
+    {
+     "position": 3,
+     "column": "init",
+     "swat_name": "aqu_ini",
+     "path": "aqudb%aqu_ini",
+     "record": "main",
+     "read_at": "aqu_read.f90:55",
+     "status": "different",
+     "targets": [
+      {
+       "file": "initial.aqu_cs",
+       "table": "initial_aqu_cs",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "aqu_read_init_cs.f90:82",
+         "aqu_read_init_cs.f90:99"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "initial.aqu",
+       "table": "initial_aqu",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "aqu_init",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "initial.aqu",
+       "table": "initial_aqu",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "aquifer.con": [
+    {
+     "position": 9,
+     "column": "wst",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "match",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "rule",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "calibration.cal": [
+    {
+     "position": 1,
+     "column": "NAME",
+     "swat_name": "name",
+     "path": "cal_upd%name",
+     "record": "main",
+     "read_at": "cal_parmchg_read.f90:75",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "cal_parms.cal",
+       "table": "cal_parms_cal",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "cal_parmchg_read.f90:83"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "cal_parm",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "cal_parms.cal",
+       "table": "cal_parms_cal",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "chandeg.con": [
+    {
+     "position": 9,
+     "column": "wst",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "match",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "rule",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "channel-lte.cha": [
+    {
+     "position": 3,
+     "column": "cha_ini",
+     "swat_name": "initc",
+     "path": "sd_dat%initc",
+     "record": "main",
+     "read_at": "sd_channel_read.f90:219",
+     "status": "match",
+     "targets": [
+      {
+       "file": "initial.cha",
+       "table": "initial_cha",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "sd_channel_read.f90:225"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "last"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": "cha_hyd",
+     "swat_name": "hydc",
+     "path": "sd_dat%hydc",
+     "record": "main",
+     "read_at": "sd_channel_read.f90:219",
+     "status": "more_in_fortran",
+     "targets": [
+      {
+       "file": "hyd-sed-lte.cha",
+       "table": "hyd_sed_lte_cha",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "sd_channel_read.f90:274"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      },
+      {
+       "file": "sed_nut.cha",
+       "table": "sed_nut_cha",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "sd_channel_read.f90:282"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "cha_sed",
+     "swat_name": "sedc",
+     "path": "sd_dat%sedc",
+     "record": "main",
+     "read_at": "sd_channel_read.f90:219",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "sediment.cha",
+       "table": "sediment_cha",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "cha_nut",
+     "swat_name": "nutc",
+     "path": "sd_dat%nutc",
+     "record": "main",
+     "read_at": "sd_channel_read.f90:219",
+     "status": "match",
+     "targets": [
+      {
+       "file": "nutrients.cha",
+       "table": "nutrients_cha",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "sd_channel_read.f90:289"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "ini",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "initial.cha",
+       "table": "initial_cha",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "hyd",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "hyd-sed-lte.cha",
+       "table": "hyd_sed_lte_cha",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "nut",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "sed_nut.cha",
+       "table": "sed_nut_cha",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "channel.cha": [
+    {
+     "position": 3,
+     "column": "init",
+     "swat_name": "init",
+     "path": "ch_dat_c%init",
+     "record": "main",
+     "read_at": "ch_read.f90:64",
+     "status": "match",
+     "targets": [
+      {
+       "file": "initial.cha",
+       "table": "initial_cha",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "ch_read.f90:69"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": "hyd",
+     "swat_name": "hyd",
+     "path": "ch_dat_c%hyd",
+     "record": "main",
+     "read_at": "ch_read.f90:64",
+     "status": "match",
+     "targets": [
+      {
+       "file": "hydrology.cha",
+       "table": "hydrology_cha",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "ch_read.f90:77"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "sed",
+     "swat_name": "sed",
+     "path": "ch_dat_c%sed",
+     "record": "main",
+     "read_at": "ch_read.f90:64",
+     "status": "match",
+     "targets": [
+      {
+       "file": "sediment.cha",
+       "table": "sediment_cha",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "ch_read.f90:84"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "nut",
+     "swat_name": "nut",
+     "path": "ch_dat_c%nut",
+     "record": "main",
+     "read_at": "ch_read.f90:64",
+     "status": "match",
+     "targets": [
+      {
+       "file": "nutrients.cha",
+       "table": "nutrients_cha",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "ch_read.f90:91"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "channel.con": [
+    {
+     "position": 9,
+     "column": "wst_c",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "ruleset",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "constituents.cs": [
+    {
+     "position": 1,
+     "column": null,
+     "swat_name": "pests",
+     "path": "cs_db%pests",
+     "record": "line",
+     "read_at": "constit_db_read.f90:40",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "pesticide.pes",
+       "table": "pesticide_pes",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "constit_db_read.f90:72"
+        ],
+        "through": []
+       }
+      }
+     ],
+     "position_varies": true
+    },
+    {
+     "position": 1,
+     "column": null,
+     "swat_name": "paths",
+     "path": "cs_db%paths",
+     "record": "line",
+     "read_at": "constit_db_read.f90:46",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "pathogens.pth",
+       "table": "pathogens_pth",
+       "column": "pathnm",
+       "swat_column": "pathnm",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "constit_db_read.f90:81"
+        ],
+        "through": []
+       }
+      }
+     ],
+     "position_varies": true
+    }
+   ],
+   "d_tbl%act(iac)%file_pointer": [
+    {
+     "position": 6,
+     "column": null,
+     "swat_name": "dr_name",
+     "path": "ru_elem%dr_name",
+     "record": "main",
+     "read_at": "hru_fr_change.f90:48",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "delratio.del",
+       "table": "delratio_del",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hru_fr_change.f90:54",
+         "ru_read_elements.f90:77"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "delratio.con": [
+    {
+     "position": 9,
+     "column": "wst_c",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "ruleset",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "delratio.del": [
+    {
+     "position": 2,
+     "column": "om_file",
+     "swat_name": "om_file",
+     "path": "dr_db%om_file",
+     "record": "main",
+     "read_at": "dr_db_read.f90:47",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "dr_om.del",
+       "table": "dr_om_del",
+       "column": "dr_om_name",
+       "swat_column": "dr_om_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dr_read_om.f90:71"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "column": "pest_file",
+     "swat_name": "pest_file",
+     "path": "dr_db%pest_file",
+     "record": "main",
+     "read_at": "dr_db_read.f90:47",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "dr_pest.del",
+       "table": "dr_pest_del",
+       "column": "dr_pest_name",
+       "swat_column": "dr_pest_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dr_read_pest.f90:74"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": "path_file",
+     "swat_name": "path_file",
+     "path": "dr_db%path_file",
+     "record": "main",
+     "read_at": "dr_db_read.f90:47",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "dr_path.del",
+       "table": "dr_path_del",
+       "column": "dr_path_name",
+       "swat_column": "dr_path_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dr_path_read.f90:74"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "hmet_file",
+     "swat_name": "hmet_file",
+     "path": "dr_db%hmet_file",
+     "record": "main",
+     "read_at": "dr_db_read.f90:47",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "dr_hmet.del",
+       "table": "dr_hmet_del",
+       "column": "dr_hmet_name",
+       "swat_column": "dr_hmet_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dr_read_hmet.f90:75"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "salts_file",
+     "swat_name": "salts_file",
+     "path": "dr_db%salts_file",
+     "record": "main",
+     "read_at": "dr_db_read.f90:47",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "dr_salt.del",
+       "table": "dr_salt_del",
+       "column": "dr_salt_name",
+       "swat_column": "dr_salt_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dr_read_salt.f90:74"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "om",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "dr_om.del",
+       "table": "dr_om_del",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "pest",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "dr_pest.del",
+       "table": "dr_pest_del",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "path",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "dr_path.del",
+       "table": "dr_path_del",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "hmet",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "dr_hmet.del",
+       "table": "dr_hmet_del",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "salt",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "dr_salt.del",
+       "table": "dr_salt_del",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "exco.con": [
+    {
+     "position": 9,
+     "column": "wst_c",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "ruleset",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "exco.exc": [
+    {
+     "position": 3,
+     "column": "om_file",
+     "swat_name": "om_file",
+     "path": "exco_db%om_file",
+     "record": "main",
+     "read_at": "exco_db_read.f90:56",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "exco_om.exc",
+       "table": "exco_om_exc",
+       "column": "exco_om_name",
+       "swat_column": "exco_om_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "water_allocation_read.f90:166"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": "pest_file",
+     "swat_name": "pest_file",
+     "path": "exco_db%pest_file",
+     "record": "main",
+     "read_at": "exco_db_read.f90:56",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "exco_pest.exc",
+       "table": "exco_pest_exc",
+       "column": "exco_pest_name",
+       "swat_column": "exco_pest_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "exco_read_pest.f90:73"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "path_file",
+     "swat_name": "path_file",
+     "path": "exco_db%path_file",
+     "record": "main",
+     "read_at": "exco_db_read.f90:56",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "exco_path.exc",
+       "table": "exco_path_exc",
+       "column": "exco_path_name",
+       "swat_column": "exco_path_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "exco_read_path.f90:74"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "hmet_file",
+     "swat_name": "hmet_file",
+     "path": "exco_db%hmet_file",
+     "record": "main",
+     "read_at": "exco_db_read.f90:56",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "exco_hmet.exc",
+       "table": "exco_hmet_exc",
+       "column": "exco_hmet_name",
+       "swat_column": "exco_hmet_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "exco_read_hmet.f90:74"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 7,
+     "column": "salts_file",
+     "swat_name": "salts_file",
+     "path": "exco_db%salts_file",
+     "record": "main",
+     "read_at": "exco_db_read.f90:56",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "exco_salt.exc",
+       "table": "exco_salt_exc",
+       "column": "exco_salt_name",
+       "swat_column": "exco_salt_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "exco_read_salt.f90:74"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "om",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "exco_om.exc",
+       "table": "exco_om_exc",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "pest",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "exco_pest.exc",
+       "table": "exco_pest_exc",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "path",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "exco_path.exc",
+       "table": "exco_path_exc",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "hmet",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "exco_hmet.exc",
+       "table": "exco_hmet_exc",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "salt",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "exco_salt.exc",
+       "table": "exco_salt_exc",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "file.cio": [
+    {
+     "position": null,
+     "column": "classification",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "not_read",
+     "targets": [
+      {
+       "file": "file-cio-classification.txt",
+       "table": "file_cio_classification",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "graze.ops": [
+    {
+     "position": 2,
+     "column": "fert",
+     "swat_name": "fertnm",
+     "path": "grazeop_db%fertnm",
+     "record": "main",
+     "read_at": "mgt_read_grazeops.f90:49",
+     "status": "match",
+     "targets": [
+      {
+       "file": "fertilizer.frt",
+       "table": "fertilizer_frt",
+       "column": "name",
+       "swat_column": "fertnm",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "mgt_read_grazeops.f90:55"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "gwflow.con": [
+    {
+     "position": 9,
+     "column": "wst_c",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "ruleset",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "hru-data.hru": [
+    {
+     "position": 3,
+     "column": "topo",
+     "swat_name": "topo",
+     "path": "hru_db%dbsc%topo",
+     "record": "main",
+     "read_at": "hru_read.f90:67",
+     "status": "match",
+     "targets": [
+      {
+       "file": "topography.hyd",
+       "table": "topography_hyd",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:133"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": "hydro",
+     "swat_name": "hyd",
+     "path": "hru_db%dbsc%hyd",
+     "record": "main",
+     "read_at": "hru_read.f90:67",
+     "status": "match",
+     "targets": [
+      {
+       "file": "hydrology.hyd",
+       "table": "hydrology_hyd",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:142"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "soil",
+     "swat_name": "soil",
+     "path": "hru_db%dbsc%soil",
+     "record": "main",
+     "read_at": "hru_read.f90:67",
+     "status": "match",
+     "targets": [
+      {
+       "file": "soils.sol",
+       "table": "soils_sol",
+       "column": "name",
+       "swat_column": "snam",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:151"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "lu_mgt",
+     "swat_name": "land_use_mgt",
+     "path": "hru_db%dbsc%land_use_mgt",
+     "record": "main",
+     "read_at": "hru_read.f90:67",
+     "status": "match",
+     "targets": [
+      {
+       "file": "landuse.lum",
+       "table": "landuse_lum",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:71"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 7,
+     "column": "soil_plant_init",
+     "swat_name": "soil_plant_init",
+     "path": "hru_db%dbsc%soil_plant_init",
+     "record": "main",
+     "read_at": "hru_read.f90:67",
+     "status": "match",
+     "targets": [
+      {
+       "file": "soil_plant.ini",
+       "table": "soil_plant_ini",
+       "column": "NAME",
+       "swat_column": "name",
+       "position": 1,
+       "role": "alternative",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:81"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 8,
+     "column": "surf_stor",
+     "swat_name": "surf_stor",
+     "path": "hru_db%dbsc%surf_stor",
+     "record": "main",
+     "read_at": "hru_read.f90:67",
+     "status": "match",
+     "targets": [
+      {
+       "file": "wetland.wet",
+       "table": "wetland_wet",
+       "column": "name",
+       "swat_column": "name",
+       "position": 2,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "wet_initial.f90:43"
+        ],
+        "through": [
+         "cal_allo_init.f90:69",
+         "hrudb_init.f90:23",
+         "re_initialize.f90:20"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 9,
+     "column": "snow",
+     "swat_name": "snow",
+     "path": "hru_db%dbsc%snow",
+     "record": "main",
+     "read_at": "hru_read.f90:67",
+     "status": "match",
+     "targets": [
+      {
+       "file": "snow.sno",
+       "table": "snow_sno",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:160"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 10,
+     "column": "field",
+     "swat_name": "field",
+     "path": "hru_db%dbsc%field",
+     "record": "main",
+     "read_at": "hru_read.f90:67",
+     "status": "match",
+     "targets": [
+      {
+       "file": "field.fld",
+       "table": "field_fld",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:169"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "hru-lte.con": [
+    {
+     "position": 9,
+     "column": "wst_c",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "ruleset",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "hru-lte.hru": [
+    {
+     "position": 22,
+     "column": "text",
+     "swat_name": "text",
+     "path": "hlt_db%text",
+     "record": "main",
+     "read_at": "hru_lte_read.f90:117",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "soils_lte.sol",
+       "table": "soils_lte_sol",
+       "column": "name",
+       "swat_column": "texture",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hru_lte_read.f90:257"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 24,
+     "column": "igrow1",
+     "swat_name": "igrow1",
+     "path": "hlt_db%igrow1",
+     "record": "main",
+     "read_at": "hru_lte_read.f90:117",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "lum.dtl",
+       "table": "lum_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hru_lte_read.f90:169"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 25,
+     "column": "igrow2",
+     "swat_name": "igrow2",
+     "path": "hlt_db%igrow2",
+     "record": "main",
+     "read_at": "hru_lte_read.f90:117",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "lum.dtl",
+       "table": "lum_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hru_lte_read.f90:179"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 26,
+     "column": "plant",
+     "swat_name": "plant",
+     "path": "hlt_db%plant",
+     "record": "main",
+     "read_at": "hru_lte_read.f90:117",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "plants.plt",
+       "table": "plants_plt",
+       "column": "name",
+       "swat_column": "plantnm",
+       "position": 1,
+       "role": "alternative",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hru_lte_read.f90:159"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "soil_text",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "soils_lte.sol",
+       "table": "soils_lte_sol",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "grow_start",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "d_table.dtl",
+       "table": "d_table_dtl",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "grow_end",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "d_table.dtl",
+       "table": "d_table_dtl",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "plnt_typ",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "plants.plt",
+       "table": "plants_plt",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "hru.con": [
+    {
+     "position": 9,
+     "column": "wst",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "match",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "rule",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "initial.aqu": [
+    {
+     "position": 2,
+     "column": "org_min",
+     "swat_name": "org_min",
+     "path": "aqu_init_dat_c%org_min",
+     "record": "main",
+     "read_at": "aqu_read_init.f90:53",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "om_water.ini",
+       "table": "om_water_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "column": "pest",
+     "swat_name": "pest",
+     "path": "aqu_init_dat_c%pest",
+     "record": "main",
+     "read_at": "aqu_read_init.f90:53",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "pest_water.ini",
+       "table": "pest_water_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": "path",
+     "swat_name": "path",
+     "path": "aqu_init_dat_c%path",
+     "record": "main",
+     "read_at": "aqu_read_init.f90:53",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "path_water.ini",
+       "table": "path_water_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "hmet",
+     "swat_name": "hmet",
+     "path": "aqu_init_dat_c%hmet",
+     "record": "main",
+     "read_at": "aqu_read_init.f90:53",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "hmet_water.ini",
+       "table": "hmet_water_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "salt",
+     "swat_name": "salt",
+     "path": "aqu_init_dat_c%salt",
+     "record": "main",
+     "read_at": "aqu_read_init.f90:53",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "salt_water.ini",
+       "table": "salt_water_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "salt_cs",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "salt_aqu.ini",
+       "table": "salt_aqu_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "initial.aqu_cs": [
+    {
+     "position": 2,
+     "column": "pest",
+     "swat_name": "pest",
+     "path": "aqu_init_dat_c_cs%pest",
+     "record": "main",
+     "read_at": "aqu_read_init_cs.f90:63",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "pest_water.ini",
+       "table": "pest_water_ini",
+       "column": null,
+       "swat_column": "pest_init_name",
+       "position": 1,
+       "role": "line",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "aqu_read_init_cs.f90:84"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "column": "path",
+     "swat_name": "path",
+     "path": "aqu_init_dat_c_cs%path",
+     "record": "main",
+     "read_at": "aqu_read_init_cs.f90:63",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "path_water.ini",
+       "table": "path_water_ini",
+       "column": null,
+       "swat_column": "path_init_name",
+       "position": 1,
+       "role": "line",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "aqu_read_init_cs.f90:101"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "salt",
+     "swat_name": "salt",
+     "path": "aqu_init_dat_c_cs%salt",
+     "record": "main",
+     "read_at": "aqu_read_init_cs.f90:63",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "salt_aqu.ini",
+       "table": "salt_aqu_ini",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "aqu_read_init_cs.f90:115"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "cs",
+     "swat_name": "cs",
+     "path": "aqu_init_dat_c_cs%cs",
+     "record": "main",
+     "read_at": "aqu_read_init_cs.f90:63",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "cs_aqu.ini",
+       "table": "cs_aqu_ini",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "aqu_read_init_cs.f90:133"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "initial.cha": [
+    {
+     "position": 2,
+     "column": "org_min",
+     "swat_name": "org_min",
+     "path": "ch_init%org_min",
+     "record": "main",
+     "read_at": "ch_read_init.f90:49",
+     "status": "match",
+     "targets": [
+      {
+       "file": "om_water.ini",
+       "table": "om_water_ini",
+       "column": "name",
+       "swat_column": "om_init_name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "sd_channel_read.f90:229"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "column": "pest",
+     "swat_name": "pest",
+     "path": "ch_init%pest",
+     "record": "main",
+     "read_at": "ch_read_init.f90:49",
+     "status": "match",
+     "targets": [
+      {
+       "file": "pest_water.ini",
+       "table": "pest_water_ini",
+       "column": null,
+       "swat_column": "pest_init_name",
+       "position": 1,
+       "role": "line",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "sd_channel_read.f90:236"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": "path",
+     "swat_name": "path",
+     "path": "ch_init%path",
+     "record": "main",
+     "read_at": "ch_read_init.f90:49",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "path_water.ini",
+       "table": "path_water_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "hmet",
+     "swat_name": "hmet",
+     "path": "ch_init%hmet",
+     "record": "main",
+     "read_at": "ch_read_init.f90:49",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "hmet_water.ini",
+       "table": "hmet_water_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "salt",
+     "swat_name": "salt",
+     "path": "ch_init%salt",
+     "record": "main",
+     "read_at": "ch_read_init.f90:49",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "salt_water.ini",
+       "table": "salt_water_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "salt_cs",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "salt_channel.ini",
+       "table": "salt_channel_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "initial.cha_cs": [
+    {
+     "position": 3,
+     "column": "path",
+     "swat_name": "path",
+     "path": "ch_init_cs%path",
+     "record": "main",
+     "read_at": "ch_read_init_cs.f90:48",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "path_water.ini",
+       "table": "path_water_ini",
+       "column": null,
+       "swat_column": "path_init_name",
+       "position": 1,
+       "role": "line",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "sd_channel_read.f90:243"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "salt",
+     "swat_name": "salt",
+     "path": "ch_init_cs%salt",
+     "record": "main",
+     "read_at": "ch_read_init_cs.f90:48",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "salt_channel.ini",
+       "table": "salt_channel_ini",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "sd_channel_read.f90:257"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "cs",
+     "swat_name": "cs",
+     "path": "ch_init_cs%cs",
+     "record": "main",
+     "read_at": "ch_read_init_cs.f90:48",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "cs_channel.ini",
+       "table": "cs_channel_ini",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "sd_channel_read.f90:264"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "initial.res": [
+    {
+     "position": 2,
+     "column": "org_min",
+     "swat_name": "org_min",
+     "path": "res_init_dat_c%org_min",
+     "record": "main",
+     "read_at": "res_read_init.f90:51",
+     "status": "match",
+     "targets": [
+      {
+       "file": "om_water.ini",
+       "table": "om_water_ini",
+       "column": "name",
+       "swat_column": "om_init_name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "res_read.f90:86",
+         "wet_initial.f90:54"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "column": "pest",
+     "swat_name": "pest",
+     "path": "res_init_dat_c%pest",
+     "record": "main",
+     "read_at": "res_read_init.f90:51",
+     "status": "match",
+     "targets": [
+      {
+       "file": "pest_water.ini",
+       "table": "pest_water_ini",
+       "column": null,
+       "swat_column": "pest_init_name",
+       "position": 1,
+       "role": "line",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "res_read.f90:94",
+         "wet_initial.f90:61"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": "path",
+     "swat_name": "path",
+     "path": "res_init_dat_c%path",
+     "record": "main",
+     "read_at": "res_read_init.f90:51",
+     "status": "match",
+     "targets": [
+      {
+       "file": "path_water.ini",
+       "table": "path_water_ini",
+       "column": null,
+       "swat_column": "path_init_name",
+       "position": 1,
+       "role": "line",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "res_read.f90:102",
+         "wet_initial.f90:68"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "hmet",
+     "swat_name": "hmet",
+     "path": "res_init_dat_c%hmet",
+     "record": "main",
+     "read_at": "res_read_init.f90:51",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "hmet_water.ini",
+       "table": "hmet_water_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "salt",
+     "swat_name": "salt",
+     "path": "res_init_dat_c%salt",
+     "record": "main",
+     "read_at": "res_read_init.f90:51",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "salt_water.ini",
+       "table": "salt_water_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "salt_cs",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "salt-res.ini",
+       "table": "salt_res_ini",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "landuse.lum": [
+    {
+     "position": 3,
+     "column": "plnt_com",
+     "swat_name": "plant_cov",
+     "path": "lum%plant_cov",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "match",
+     "targets": [
+      {
+       "file": "plant.ini",
+       "table": "plant_ini",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "landuse_read.f90:63"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": "mgt",
+     "swat_name": "mgt_ops",
+     "path": "lum%mgt_ops",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "match",
+     "targets": [
+      {
+       "file": "management.sch",
+       "table": "management_sch",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "landuse_read.f90:72"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "cn2",
+     "swat_name": "cn_lu",
+     "path": "lum%cn_lu",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "match",
+     "targets": [
+      {
+       "file": "cntable.lum",
+       "table": "cntable_lum",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "landuse_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "cons_prac",
+     "swat_name": "cons_prac",
+     "path": "lum%cons_prac",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "match",
+     "targets": [
+      {
+       "file": "cons_practice.lum",
+       "table": "cons_prac_lum",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "landuse_read.f90:90"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 7,
+     "column": "urban",
+     "swat_name": "urb_lu",
+     "path": "lum%urb_lu",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "match",
+     "targets": [
+      {
+       "file": "urban.urb",
+       "table": "urban_urb",
+       "column": "name",
+       "swat_column": "urbnm",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "plant_init.f90:380"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 8,
+     "column": "urb_ro",
+     "swat_name": "urb_ro",
+     "path": "lum%urb_ro",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "urban.urb",
+       "table": "urban_urb",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": 9,
+     "column": "ov_mann",
+     "swat_name": "ovn",
+     "path": "lum%ovn",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "match",
+     "targets": [
+      {
+       "file": "ovn_table.lum",
+       "table": "ovn_table_lum",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "plant_init.f90:388"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 10,
+     "column": "tile",
+     "swat_name": "tiledrain",
+     "path": "lum%tiledrain",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "match",
+     "targets": [
+      {
+       "file": "tiledrain.str",
+       "table": "tiledrain_str",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "landuse_read.f90:99"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 11,
+     "column": "sep",
+     "swat_name": "septic",
+     "path": "lum%septic",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "match",
+     "targets": [
+      {
+       "file": "septic.str",
+       "table": "septic_str",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "landuse_read.f90:108"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "vfs",
+     "swat_name": "fstrip",
+     "path": "lum%fstrip",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "match",
+     "targets": [
+      {
+       "file": "filterstrip.str",
+       "table": "filterstrip_str",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "landuse_read.f90:117"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 13,
+     "column": "grww",
+     "swat_name": "grassww",
+     "path": "lum%grassww",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "match",
+     "targets": [
+      {
+       "file": "grassedww.str",
+       "table": "grassedww_str",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "landuse_read.f90:126"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 14,
+     "column": "bmp",
+     "swat_name": "bmpuser",
+     "path": "lum%bmpuser",
+     "record": "main",
+     "read_at": "landuse_read.f90:56",
+     "status": "match",
+     "targets": [
+      {
+       "file": "bmpuser.str",
+       "table": "bmpuser_str",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "landuse_read.f90:135"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "lum.dtl": [
+    {
+     "position": 5,
+     "column": "act_option",
+     "swat_name": "option",
+     "path": "dtbl_lum%act%option",
+     "record": "child",
+     "read_at": "dtbl_lum_read.f90:96",
+     "status": "special",
+     "targets": [
+      {
+       "file": "chem_app.ops",
+       "table": "chem_app_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:198",
+         "manure_allocation_read.f90:106"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "fertilizer.frt",
+       "table": "fertilizer_frt",
+       "column": "name",
+       "swat_column": "fertnm",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:165",
+         "dtbl_lum_read.f90:181",
+         "hru_dtbl_actions_init.f90:78"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "fire.ops",
+       "table": "fire_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:238"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "graze.ops",
+       "table": "graze_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:223"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "irr.ops",
+       "table": "irr_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:140",
+         "dtbl_lum_read.f90:148",
+         "dtbl_lum_read.f90:156",
+         "water_allocation_read.f90:115"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "puddle.ops",
+       "table": "puddle_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:230"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "tillage.til",
+       "table": "tillage_til",
+       "column": "name",
+       "swat_column": "tillnm",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:132"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 8,
+     "column": "fp",
+     "swat_name": "file_pointer",
+     "path": "dtbl_lum%act%file_pointer",
+     "record": "child",
+     "read_at": "dtbl_lum_read.f90:96",
+     "status": "special",
+     "targets": [
+      {
+       "file": "chem_app.ops",
+       "table": "chem_app_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:172",
+         "dtbl_lum_read.f90:188",
+         "dtbl_lum_read.f90:214",
+         "hru_dtbl_actions_init.f90:85"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "harv.ops",
+       "table": "harv_ops",
+       "column": "NAME",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:116",
+         "dtbl_lum_read.f90:124"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "landuse.lum",
+       "table": "landuse_lum",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:246"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "snow.sno",
+       "table": "snow_sno",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:254"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "transplant.plt",
+       "table": "transplant_plt",
+       "column": "NAME",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_lum_read.f90:108"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "management.sch": [
+    {
+     "position": 1,
+     "column": "auto_op_dtl",
+     "swat_name": "auto_name",
+     "path": "sched%auto_name",
+     "record": "child",
+     "read_at": "mgt_read_mgtops.f90:83",
+     "status": "special",
+     "targets": [
+      {
+       "file": "lum.dtl",
+       "table": "lum_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "proc_cond.f90:23"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "op_data1",
+     "swat_name": "op_char",
+     "path": "sched%mgt_ops%op_char",
+     "record": "child",
+     "read_at": "read_mgtops.f90:27",
+     "status": "special",
+     "targets": [
+      {
+       "file": "fertilizer.frt",
+       "table": "fertilizer_frt",
+       "column": "name",
+       "swat_column": "fertnm",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "read_mgtops.f90:106"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "fire.ops",
+       "table": "fire_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "read_mgtops.f90:161"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "graze.ops",
+       "table": "graze_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "read_mgtops.f90:153"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "irr.ops",
+       "table": "irr_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "read_mgtops.f90:97"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "manure_db.frt",
+       "table": "manure_db_frt",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "read_mgtops.f90:122"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "pesticide.pes",
+       "table": "pesticide_pes",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "read_mgtops.f90:138"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "plant.ini",
+       "table": "plant_ini",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "read_mgtops.f90:45"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "plants.plt",
+       "table": "plants_plt",
+       "column": "name",
+       "swat_column": "plantnm",
+       "position": 1,
+       "role": "alternative",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "read_mgtops.f90:53"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "sweep.ops",
+       "table": "sweep_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "read_mgtops.f90:169"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "tillage.til",
+       "table": "tillage_til",
+       "column": "name",
+       "swat_column": "tillnm",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "mgt_sched.f90:602",
+         "read_mgtops.f90:88"
+        ],
+        "through": [
+         "mgt_operatn.f90:45",
+         "mgt_sched.f90:631"
+        ]
+       }
+      },
+      {
+       "file": "weir.res",
+       "table": "weir_res",
+       "column": "NAME",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "mgt_sched.f90:518"
+        ],
+        "through": [
+         "mgt_operatn.f90:45",
+         "mgt_sched.f90:631"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "op_data2",
+     "swat_name": "op_plant",
+     "path": "sched%mgt_ops%op_plant",
+     "record": "child",
+     "read_at": "read_mgtops.f90:27",
+     "status": "special",
+     "targets": [
+      {
+       "file": "chem_app.ops",
+       "table": "chem_app_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "read_mgtops.f90:113",
+         "read_mgtops.f90:129",
+         "read_mgtops.f90:145"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "harv.ops",
+       "table": "harv_ops",
+       "column": "NAME",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "read_mgtops.f90:72",
+         "read_mgtops.f90:80"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "puddle.ops",
+       "table": "puddle_ops",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "mgt_sched.f90:591"
+        ],
+        "through": [
+         "mgt_operatn.f90:45",
+         "mgt_sched.f90:631"
+        ]
+       }
+      },
+      {
+       "file": "transplant.plt",
+       "table": "transplant_plt",
+       "column": "NAME",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "mgt_sched.f90:103",
+         "read_mgtops.f90:64"
+        ],
+        "through": [
+         "mgt_operatn.f90:45",
+         "mgt_sched.f90:631"
+        ]
+       }
+      }
+     ]
+    }
+   ],
+   "manure_allo.mnu": [
+    {
+     "position": 3,
+     "column": null,
+     "swat_name": "manure_typ",
+     "path": "mallo%src%manure_typ",
+     "record": "child",
+     "read_at": "manure_allocation_read.f90:67",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "fertilizer.frt",
+       "table": "fertilizer_frt",
+       "column": "name",
+       "swat_column": "fertnm",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "manure_allocation_read.f90:73"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": null,
+     "swat_name": "dtbl",
+     "path": "mallo%trn%dtbl",
+     "record": "child",
+     "read_at": "manure_allocation_read.f90:94",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "lum.dtl",
+       "table": "lum_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "manure_allocation_read.f90:102"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "manure_db.frt": [
+    {
+     "position": 2,
+     "column": "org_min",
+     "swat_name": "org_min",
+     "path": "manure_db%org_min",
+     "record": "main",
+     "read_at": "manure_db_read.f90:47",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "manure_om.frt",
+       "table": "manure_om_frt",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "manure_db_read.f90:53"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "object.prt": [
+    {
+     "position": null,
+     "column": "print_prt",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "print.prt",
+       "table": "print_prt",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "outlet.con": [
+    {
+     "position": 9,
+     "column": "wst_c",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "ruleset",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "wst",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "pest_metabolite.pes": [
+    {
+     "position": 1,
+     "column": "parent_name",
+     "swat_name": "parent_name",
+     "path": "parent_name",
+     "record": "main",
+     "read_at": "pest_metabolite_read.f90:50",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "pesticide.pes",
+       "table": "pesticide_pes",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "pest_metabolite_read.f90:55"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "plant.ini": [
+    {
+     "position": 1,
+     "column": "plnt_name",
+     "swat_name": "cpnm",
+     "path": "pcomdb%pl%cpnm",
+     "record": "child",
+     "read_at": "readpcom.f90:68",
+     "status": "special",
+     "targets": [
+      {
+       "file": "plants.plt",
+       "table": "plants_plt",
+       "column": "name",
+       "swat_column": "plantnm",
+       "position": 1,
+       "role": "alternative",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "readpcom.f90:74"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "pond_cell.gw": [
+    {
+     "position": 1,
+     "column": "dum_id",
+     "swat_name": "dum_id",
+     "path": "dum_id",
+     "record": "main",
+     "read_at": "gwflow_read.f90:1976",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "ponds.gw",
+       "table": "ponds_gw",
+       "column": "id",
+       "swat_column": "id",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "gwflow_read.f90:1980"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "recall.con": [
+    {
+     "position": 9,
+     "column": "WST",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "match",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "RULESET",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "res_rel.dtl": [
+    {
+     "position": 8,
+     "column": "fp",
+     "swat_name": "file_pointer",
+     "path": "dtbl_res%act%file_pointer",
+     "record": "child",
+     "read_at": "dtbl_res_read.f90:70",
+     "status": "special",
+     "targets": [
+      {
+       "file": "recall_db.rec",
+       "table": "recall_db_rec",
+       "column": "name",
+       "swat_column": "name",
+       "position": 2,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_res_read.f90:92"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "weir.res",
+       "table": "weir_res",
+       "column": "NAME",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_res_read.f90:84"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "reservoir.con": [
+    {
+     "position": 9,
+     "column": "wst_c",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "ruleset",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "wst",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "reservoir.res": [
+    {
+     "position": 3,
+     "column": "init",
+     "swat_name": "init",
+     "path": "res_dat_c%init",
+     "record": "main",
+     "read_at": "res_read.f90:74",
+     "status": "match",
+     "targets": [
+      {
+       "file": "initial.res",
+       "table": "initial_res",
+       "column": "name",
+       "swat_column": "init",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "res_read.f90:81"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": "hyd",
+     "swat_name": "hyd",
+     "path": "res_dat_c%hyd",
+     "record": "main",
+     "read_at": "res_read.f90:74",
+     "status": "match",
+     "targets": [
+      {
+       "file": "hydrology.res",
+       "table": "hydrology_res",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "res_read.f90:114"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first",
+         "note": "res_read loops over the reservoirs object.cnt counts, not over the rows"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "rel",
+     "swat_name": "release",
+     "path": "res_dat_c%release",
+     "record": "main",
+     "read_at": "res_read.f90:74",
+     "status": "more_in_fortran",
+     "targets": [
+      {
+       "file": "res_conds.dat",
+       "table": "res_conds_dat",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "res_read.f90:123"
+        ],
+        "through": [],
+        "applies": {
+         "when": "prefix",
+         "prefix": "ctbl_",
+         "takes": "first",
+         "note": "res_read loops over the reservoirs object.cnt counts, not over the rows"
+        }
+       }
+      },
+      {
+       "file": "res_rel.dtl",
+       "table": "res_rel_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "res_read.f90:131"
+        ],
+        "through": [],
+        "applies": {
+         "when": "not_prefix",
+         "prefix": "ctbl_",
+         "takes": "first",
+         "note": "res_read loops over the reservoirs object.cnt counts, not over the rows"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "sed",
+     "swat_name": "sed",
+     "path": "res_dat_c%sed",
+     "record": "main",
+     "read_at": "res_read.f90:74",
+     "status": "match",
+     "targets": [
+      {
+       "file": "sediment.res",
+       "table": "sediment_res",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "res_read.f90:140"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first",
+         "note": "res_read loops over the reservoirs object.cnt counts, not over the rows"
+        }
+       }
+      }
+     ]
+    },
+    {
+     "position": 7,
+     "column": "nut",
+     "swat_name": "nut",
+     "path": "res_dat_c%nut",
+     "record": "main",
+     "read_at": "res_read.f90:74",
+     "status": "match",
+     "targets": [
+      {
+       "file": "nutrients.res",
+       "table": "nutrients_res",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "res_read.f90:152"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first",
+         "note": "res_read loops over the reservoirs object.cnt counts, not over the rows"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "reservoir.res_cs": [
+    {
+     "position": 4,
+     "column": "salt",
+     "swat_name": "salt",
+     "path": "res_dat_c_cs%salt",
+     "record": "main",
+     "read_at": "res_read_salt_cs.f90:43",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "salt_res",
+       "table": null,
+       "column": null,
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "res_read_salt_cs.f90:48"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "cs",
+     "swat_name": "cs",
+     "path": "res_dat_c_cs%cs",
+     "record": "main",
+     "read_at": "res_read_salt_cs.f90:43",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "cs_res",
+       "table": null,
+       "column": null,
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "res_read_salt_cs.f90:56"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "rout_unit.con": [
+    {
+     "position": 9,
+     "column": "wst",
+     "swat_name": "wst_c",
+     "path": "ob%wst_c",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "match",
+     "targets": [
+      {
+       "file": "weather-sta.cli",
+       "table": "weather_sta_cli",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hyd_read_connect.f90:338"
+        ],
+        "through": [
+         "cli_staread.f90:70",
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 12,
+     "column": "rule",
+     "swat_name": "ruleset",
+     "path": "ob%ruleset",
+     "record": "main",
+     "read_at": "hyd_read_connect.f90:298",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_flocon_read.f90:81"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "rout_unit.ele": [
+    {
+     "position": 6,
+     "column": "dlr",
+     "swat_name": "dr_name",
+     "path": "ru_elem%dr_name",
+     "record": "main",
+     "read_at": "ru_read_elements.f90:71",
+     "status": "match",
+     "targets": [
+      {
+       "file": "delratio.del",
+       "table": "delratio_del",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_fr_change.f90:54",
+         "ru_read_elements.f90:77"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "rtu",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "rout_unit.rtu",
+       "table": "rout_unit_rtu",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "rout_unit.rtu": [
+    {
+     "position": 4,
+     "column": "dlr",
+     "swat_name": "elem_dr",
+     "path": "ru%dbsc%elem_dr",
+     "record": "main",
+     "read_at": "ru_read.f90:230",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "rout-unit.dr",
+       "table": "rout_unit_dr",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "topo",
+     "swat_name": "toposub_db",
+     "path": "ru%dbsc%toposub_db",
+     "record": "main",
+     "read_at": "ru_read.f90:230",
+     "status": "match",
+     "targets": [
+      {
+       "file": "topography.hyd",
+       "table": "topography_hyd",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "ru_read.f90:234"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "field",
+     "swat_name": "field_db",
+     "path": "ru%dbsc%field_db",
+     "record": "main",
+     "read_at": "ru_read.f90:230",
+     "status": "match",
+     "targets": [
+      {
+       "file": "field.fld",
+       "table": "field_fld",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "ru_read.f90:242"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "salt_atmo.cli": [
+    {
+     "position": null,
+     "column": "sta",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "atmo-cli.sta",
+       "table": "atmo_cli_sta",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "salt_fertilizer.frt": [
+    {
+     "position": 1,
+     "column": "name",
+     "swat_name": "fertnm",
+     "path": "fert_salt%fertnm",
+     "record": "main",
+     "read_at": "salt_fert_read.f90:36",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "fertilizer.frt",
+       "table": "fertilizer_frt",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "satbuffer.str": [
+    {
+     "position": 4,
+     "column": "flocon_dtbl",
+     "swat_name": "flocon_dtbl",
+     "path": "satbuff_db%flocon_dtbl",
+     "record": "main",
+     "read_at": "sat_buff_read.f90:55",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "sat_buff_read.f90:69"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "last"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "scen_dtl.upd": [
+    {
+     "position": 3,
+     "column": "dtbl",
+     "swat_name": "dtbl",
+     "path": "upd_cond%dtbl",
+     "record": "main",
+     "read_at": "cal_cond_read.f90:56",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "scen_lu.dtl",
+       "table": "scen_lu_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "cal_cond_read.f90:61"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "scen_lu.dtl": [
+    {
+     "position": 8,
+     "column": "fp",
+     "swat_name": "file_pointer",
+     "path": "dtbl_scen%act%file_pointer",
+     "record": "child",
+     "read_at": "dtbl_scen_read.f90:72",
+     "status": "special",
+     "targets": [
+      {
+       "file": "landuse.lum",
+       "table": "landuse_lum",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_scen_read.f90:83"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "snow.sno",
+       "table": "snow_sno",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "dtbl_scen_read.f90:90"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "septic.str": [
+    {
+     "position": 2,
+     "column": "typ",
+     "swat_name": "typ",
+     "path": "sep%typ",
+     "record": "main",
+     "read_at": "sep_read.f90:43",
+     "status": "editor_only",
+     "targets": [
+      {
+       "file": "septic.sep",
+       "table": "septic_sep",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "soil_plant.ini": [
+    {
+     "position": 3,
+     "column": "NUT",
+     "swat_name": "nutc",
+     "path": "sol_plt_ini%nutc",
+     "record": "main",
+     "read_at": "soil_plant_init.f90:50",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "nutrients.sol",
+       "table": "nutrients_sol",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:88"
+        ],
+        "through": []
+       }
+      }
+     ],
+     "also_read_at": [
+      "soil_plant_init.f90:47"
+     ]
+    },
+    {
+     "position": 4,
+     "column": "PEST",
+     "swat_name": "pestc",
+     "path": "sol_plt_ini%pestc",
+     "record": "main",
+     "read_at": "soil_plant_init.f90:50",
+     "status": "match",
+     "targets": [
+      {
+       "file": "pest_hru.ini",
+       "table": "pest_hru_ini",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:95"
+        ],
+        "through": []
+       }
+      }
+     ],
+     "also_read_at": [
+      "soil_plant_init.f90:47"
+     ]
+    },
+    {
+     "position": 5,
+     "column": "PATH",
+     "swat_name": "pathc",
+     "path": "sol_plt_ini%pathc",
+     "record": "main",
+     "read_at": "soil_plant_init.f90:50",
+     "status": "match",
+     "targets": [
+      {
+       "file": "path_hru.ini",
+       "table": "path_hru_ini",
+       "column": null,
+       "swat_column": "name",
+       "position": 1,
+       "role": "line",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:102"
+        ],
+        "through": []
+       }
+      }
+     ],
+     "also_read_at": [
+      "soil_plant_init.f90:47"
+     ]
+    },
+    {
+     "position": 6,
+     "column": "SALT",
+     "swat_name": "saltc",
+     "path": "sol_plt_ini%saltc",
+     "record": "main",
+     "read_at": "soil_plant_init.f90:50",
+     "status": "match",
+     "targets": [
+      {
+       "file": "salt_hru.ini",
+       "table": "salt_hru_ini",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:116"
+        ],
+        "through": []
+       }
+      }
+     ],
+     "also_read_at": [
+      "soil_plant_init.f90:47"
+     ]
+    },
+    {
+     "position": 7,
+     "column": "HMET",
+     "swat_name": "hmetc",
+     "path": "sol_plt_ini%hmetc",
+     "record": "main",
+     "read_at": "soil_plant_init.f90:50",
+     "status": "match",
+     "targets": [
+      {
+       "file": "hmet_hru.ini",
+       "table": "hmet_hru_ini",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:109"
+        ],
+        "through": []
+       }
+      }
+     ],
+     "also_read_at": [
+      "soil_plant_init.f90:47"
+     ]
+    },
+    {
+     "position": 8,
+     "column": "csc",
+     "swat_name": "csc",
+     "path": "sol_plt_ini%csc",
+     "record": "main",
+     "read_at": "soil_plant_init.f90:50",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "cs_hru.ini",
+       "table": "cs_hru_ini",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "hru_read.f90:123"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "nutrients",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "nutrients.sol",
+       "table": "nutrients_sol",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    },
+    {
+     "position": null,
+     "column": "salt_cs",
+     "swat_name": null,
+     "path": null,
+     "record": null,
+     "read_at": null,
+     "status": "unplaced",
+     "targets": [
+      {
+       "file": "salt-hru-ini.cs",
+       "table": "salt_hru_ini_cs",
+       "column": null,
+       "editor": true,
+       "fortran": null
+      }
+     ]
+    }
+   ],
+   "water_allocation.wro": [
+    {
+     "position": 3,
+     "column": null,
+     "swat_name": "trn_typ_name",
+     "path": "wallo%trn%trn_typ_name",
+     "record": "child",
+     "read_at": "water_allocation_read.f90:139",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "flo_con.dtl",
+       "table": "flo_con_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "water_allocation_read.f90:130"
+        ],
+        "through": []
+       }
+      },
+      {
+       "file": "lum.dtl",
+       "table": "lum_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "water_allocation_read.f90:111"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "water_treat.wal": [
+    {
+     "position": 6,
+     "column": "org_min",
+     "swat_name": "org_min",
+     "path": "wtp%org_min",
+     "record": "main",
+     "read_at": "water_treatment_read.f90:49",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "om_treat.wal",
+       "table": "om_treat_wal",
+       "column": "om_treat_name",
+       "swat_column": "om_treat_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "water_treatment_read.f90:58"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "water_use.wal": [
+    {
+     "position": 6,
+     "column": "org_min",
+     "swat_name": "org_min",
+     "path": "wuse%org_min",
+     "record": "main",
+     "read_at": "water_use_read.f90:50",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "om_use.wal",
+       "table": "om_use_wal",
+       "column": "om_use_name",
+       "swat_column": "om_use_name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "water_use_read.f90:59"
+        ],
+        "through": [],
+        "applies": {
+         "when": "every_row",
+         "takes": "first"
+        }
+       }
+      }
+     ]
+    }
+   ],
+   "weather-sta.cli": [
+    {
+     "position": 2,
+     "column": "wgn",
+     "swat_name": "wgn",
+     "path": "wst%wco_c%wgn",
+     "record": "main",
+     "read_at": "cli_staread.f90:68",
+     "status": "match",
+     "targets": [
+      {
+       "file": "weather-wgn.cli",
+       "table": "weather_wgn_cli",
+       "column": "name",
+       "swat_column": "wgn_n",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "cli_staread.f90:71"
+        ],
+        "through": [
+         "search.f90:22"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "position": 3,
+     "column": "pcp",
+     "swat_name": "pgage",
+     "path": "wst%wco_c%pgage",
+     "record": "main",
+     "read_at": "cli_staread.f90:68",
+     "status": "match",
+     "targets": [
+      {
+       "file": "pcp.cli",
+       "table": "pcp_cli",
+       "column": "FILENAME",
+       "swat_column": "filename",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "cli_staread.f90:73"
+        ],
+        "through": [
+         "search.f90:22"
+        ]
+       }
+      }
+     ],
+     "file_pointer": true
+    },
+    {
+     "position": 4,
+     "column": "tmp",
+     "swat_name": "tgage",
+     "path": "wst%wco_c%tgage",
+     "record": "main",
+     "read_at": "cli_staread.f90:68",
+     "status": "match",
+     "targets": [
+      {
+       "file": "tmp.cli",
+       "table": "tmp_cli",
+       "column": "FILENAME",
+       "swat_column": "filename",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "cli_staread.f90:77"
+        ],
+        "through": [
+         "search.f90:22"
+        ]
+       }
+      }
+     ],
+     "file_pointer": true
+    },
+    {
+     "position": 5,
+     "column": "slr",
+     "swat_name": "sgage",
+     "path": "wst%wco_c%sgage",
+     "record": "main",
+     "read_at": "cli_staread.f90:68",
+     "status": "match",
+     "targets": [
+      {
+       "file": "slr.cli",
+       "table": "slr_cli",
+       "column": "filename",
+       "swat_column": "filename",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "cli_staread.f90:80"
+        ],
+        "through": [
+         "search.f90:22"
+        ]
+       }
+      }
+     ],
+     "file_pointer": true
+    },
+    {
+     "position": 6,
+     "column": "hmd",
+     "swat_name": "hgage",
+     "path": "wst%wco_c%hgage",
+     "record": "main",
+     "read_at": "cli_staread.f90:68",
+     "status": "match",
+     "targets": [
+      {
+       "file": "hmd.cli",
+       "table": "hmd_cli",
+       "column": "filename",
+       "swat_column": "filename",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "cli_staread.f90:83"
+        ],
+        "through": [
+         "search.f90:22"
+        ]
+       }
+      }
+     ],
+     "file_pointer": true
+    },
+    {
+     "position": 7,
+     "column": "wnd",
+     "swat_name": "wgage",
+     "path": "wst%wco_c%wgage",
+     "record": "main",
+     "read_at": "cli_staread.f90:68",
+     "status": "match",
+     "targets": [
+      {
+       "file": "wnd.cli",
+       "table": "wnd_cli",
+       "column": "filename",
+       "swat_column": "filename",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "cli_staread.f90:86"
+        ],
+        "through": [
+         "search.f90:22"
+        ]
+       }
+      }
+     ],
+     "file_pointer": true
+    },
+    {
+     "position": 8,
+     "column": "wnd_dir",
+     "swat_name": "petgage",
+     "path": "wst%wco_c%petgage",
+     "record": "main",
+     "read_at": "cli_staread.f90:68",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "pet.cli",
+       "table": "pet_cli",
+       "column": "filename",
+       "swat_column": "filename",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "cli_staread.f90:89"
+        ],
+        "through": [
+         "search.f90:22"
+        ]
+       }
+      }
+     ],
+     "file_pointer": true
+    },
+    {
+     "position": 9,
+     "column": "atmo_dep",
+     "swat_name": "atmodep",
+     "path": "wst%wco_c%atmodep",
+     "record": "main",
+     "read_at": "cli_staread.f90:68",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "atmodep.cli",
+       "table": "atmodep_cli",
+       "column": null,
+       "swat_column": "name",
+       "position": 1,
+       "role": "child",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "cli_staread.f90:93"
+        ],
+        "through": [
+         "cli_read_atmodep.f90:76",
+         "cli_read_atmodep.f90:94",
+         "cli_read_atmodep.f90:112",
+         "search.f90:22"
+        ]
+       }
+      }
+     ],
+     "file_pointer": true
+    }
+   ],
+   "wetland.wet": [
+    {
+     "position": 3,
+     "column": "init",
+     "swat_name": "init",
+     "path": "wet_dat_c%init",
+     "record": "main",
+     "read_at": "wet_read.f90:66",
+     "status": "match",
+     "targets": [
+      {
+       "file": "initial.res",
+       "table": "initial_res",
+       "column": "name",
+       "swat_column": "init",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "wet_initial.f90:50"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 4,
+     "column": "hyd",
+     "swat_name": "hyd",
+     "path": "wet_dat_c%hyd",
+     "record": "main",
+     "read_at": "wet_read.f90:66",
+     "status": "match",
+     "targets": [
+      {
+       "file": "hydrology.wet",
+       "table": "hydrology_wet",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "wet_initial.f90:80"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "rel",
+     "swat_name": "release",
+     "path": "wet_dat_c%release",
+     "record": "main",
+     "read_at": "wet_read.f90:66",
+     "status": "match",
+     "targets": [
+      {
+       "file": "res_rel.dtl",
+       "table": "res_rel_dtl",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "wet_initial.f90:89"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 6,
+     "column": "sed",
+     "swat_name": "sed",
+     "path": "wet_dat_c%sed",
+     "record": "main",
+     "read_at": "wet_read.f90:66",
+     "status": "match",
+     "targets": [
+      {
+       "file": "sediment.res",
+       "table": "sediment_res",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "wet_initial.f90:97"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 7,
+     "column": "nut",
+     "swat_name": "nut",
+     "path": "wet_dat_c%nut",
+     "record": "main",
+     "read_at": "wet_read.f90:66",
+     "status": "match",
+     "targets": [
+      {
+       "file": "nutrients.res",
+       "table": "nutrients_res",
+       "column": "name",
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": true,
+       "fortran": {
+        "evidence": [
+         "wet_initial.f90:110"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ],
+   "wetland.wet_cs": [
+    {
+     "position": 4,
+     "column": "salt",
+     "swat_name": "salt",
+     "path": "wet_dat_c_cs%salt",
+     "record": "main",
+     "read_at": "wet_read_salt_cs.f90:43",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "salt_res",
+       "table": null,
+       "column": null,
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "wet_read_salt_cs.f90:48"
+        ],
+        "through": []
+       }
+      }
+     ]
+    },
+    {
+     "position": 5,
+     "column": "cs",
+     "swat_name": "cs",
+     "path": "wet_dat_c_cs%cs",
+     "record": "main",
+     "read_at": "wet_read_salt_cs.f90:43",
+     "status": "fortran_only",
+     "targets": [
+      {
+       "file": "cs_res",
+       "table": null,
+       "column": null,
+       "swat_column": "name",
+       "position": 1,
+       "role": "main",
+       "editor": false,
+       "fortran": {
+        "evidence": [
+         "wet_read_salt_cs.f90:56"
+        ],
+        "through": []
+       }
+      }
+     ]
+    }
+   ]
+  }
  },
  "tables": {
   "_lyr.bsn": {
